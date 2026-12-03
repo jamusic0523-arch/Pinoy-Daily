@@ -324,11 +324,14 @@ main {
   color: var(--muted) !important;
 }
 
-/* HOME VIEW TASKS BUTTON THEME FIX */
-:root[data-theme="light"] .home-view-tasks {
+
+/* HOME VIEW TASKS BUTTON - FORCE HIGH CONTRAST */
+.home-view-tasks {
+  background-color: #ffffff !important;
   color: #064e3b !important;
 }
 
-:root[data-theme="dark"] .home-view-tasks {
-  color: var(--ink) !important;
+.home-view-tasks:hover {
+  background-color: #ecfdf5 !important;
+  color: #064e3b !important;
 }
