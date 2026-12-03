@@ -12,6 +12,8 @@ model User {
   passwordHash String
   points Int @default(0)
   lastLoginAt DateTime?
+  streak Int @default(1)
+  streakLastOpen String?
   createdAt DateTime @default(now())
   expenses Expense[]
   budgets Budget[]

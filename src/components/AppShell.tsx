@@ -87,70 +87,43 @@ export function AppShell({
   const { mode, setMode } = useTheme();
 
   useEffect(() => {
-    function getManilaDateKey(date: Date) {
-      const parts = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Manila",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).formatToParts(date);
+    let cancelled = false;
 
-      const year = parts.find((part) => part.type === "year")?.value;
-      const month = parts.find((part) => part.type === "month")?.value;
-      const day = parts.find((part) => part.type === "day")?.value;
+    async function loadStreak() {
+      try {
+        const legacyStreak = Number.parseInt(localStorage.getItem("streak") || "1", 10);
+        const legacyLastOpen = localStorage.getItem("lastOpen");
 
-      return `${year}-${month}-${day}`;
-    }
+        const response = await fetch("/api/streak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            streak: Number.isFinite(legacyStreak) && legacyStreak > 0 ? legacyStreak : 1,
+            lastOpen: legacyLastOpen,
+          }),
+          cache: "no-store",
+        });
 
-    const today = getManilaDateKey(new Date());
-    const lastOpen = localStorage.getItem("lastOpen");
-    let savedStreak = Number.parseInt(localStorage.getItem("streak") || "1", 10);
-    let showFire = true;
-
-    if (!Number.isFinite(savedStreak) || savedStreak < 1) {
-      savedStreak = 1;
-    }
-
-    if (!lastOpen) {
-      savedStreak = 1;
-    } else {
-      let previousDate = lastOpen;
-
-      // Convert the old date format to the new Philippine date format.
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(lastOpen)) {
-        const oldDate = new Date(lastOpen);
-        previousDate = Number.isNaN(oldDate.getTime())
-          ? ""
-          : getManilaDateKey(oldDate);
-      }
-
-      if (previousDate) {
-        const todayUTC = Date.parse(`${today}T00:00:00Z`);
-        const previousUTC = Date.parse(`${previousDate}T00:00:00Z`);
-        const diffDays = Math.floor(
-          (todayUTC - previousUTC) / (1000 * 60 * 60 * 24)
-        );
-
-        if (diffDays === 1) {
-          savedStreak += 1;
-        } else if (diffDays >= 4 && diffDays <= 5) {
-          showFire = false;
-        } else if (diffDays >= 6 || diffDays < 0) {
-          savedStreak = 1;
+        if (!response.ok) {
+          throw new Error("Unable to load account streak");
         }
-        // Gaps of 2–5 days preserve the existing streak.
-        // Opening on the same day never increments twice.
-      } else {
-        savedStreak = 1;
+
+        const data = await response.json();
+
+        if (!cancelled) {
+          setStreak(Math.max(1, Number(data.streak) || 1));
+          setFireOn(data.fireOn !== false);
+        }
+      } catch (error) {
+        console.error("Streak sync failed:", error);
       }
     }
 
-    localStorage.setItem("streak", String(savedStreak));
-    localStorage.setItem("lastOpen", today);
-    localStorage.setItem("fireOn", String(showFire));
+    loadStreak();
 
-    setStreak(savedStreak);
-    setFireOn(true);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const router = useRouter();

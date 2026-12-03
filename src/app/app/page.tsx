@@ -64,7 +64,31 @@ export default function Page() {
       }).format(now),
     );
 
-    setStreak(Math.max(1, Number(localStorage.getItem("streak") || "1")));
+    async function loadStreak() {
+      try {
+        const legacyStreak = Number.parseInt(localStorage.getItem("streak") || "1", 10);
+        const legacyLastOpen = localStorage.getItem("lastOpen");
+
+        const response = await fetch("/api/streak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            streak: Number.isFinite(legacyStreak) && legacyStreak > 0 ? legacyStreak : 1,
+            lastOpen: legacyLastOpen,
+          }),
+          cache: "no-store",
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+        setStreak(Math.max(1, Number(data.streak) || 1));
+      } catch (error) {
+        console.error("Dashboard streak sync failed:", error);
+      }
+    }
+
+    loadStreak();
 
     async function loadDashboard() {
       try {
@@ -297,7 +321,7 @@ export default function Page() {
             </div>
 
             <p className="mt-4 text-3xl font-semibold tracking-tight">
-              {loading ? "â€”" : openTodos.length}
+              {loading ? "ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â" : openTodos.length}
             </p>
 
             <p className="mt-1 text-sm text-muted">
