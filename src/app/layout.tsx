@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
@@ -16,7 +16,7 @@ const display = Fraunces({
 export const metadata: Metadata = {
   title: "Pinoy Daily — budget, habits, and Pinoy calculators",
   description:
-    "Everyday tools for Filipinos: track gastos, build habits, estimate gas and PC costs, and climb the ranking.",
+    "Everyday tools for Filipinos: track gastos, build habits, estimate gas and PC costs, and find commute information.",
 };
 
 export default function RootLayout({

@@ -11,8 +11,7 @@ const links = [
   { href: "/app/budget", label: "Budget" },
   { href: "/app/habits", label: "To-do & habits" },
   { href: "/app/calc", label: "Gas & Commute" },
-  { href: "/app/ranks", label: "Ranking" },
-  { href: "/app/sakay", label: "🗺️ Map Guide" },
+  { href: "/app/sakay", label: "Map Guide" }
 ];
 function getFireColor(streak: number) {
   if (streak >= 365) return "#FF00FF";
@@ -36,11 +35,9 @@ function FlameIcon({ color, size = 18 }: { color: string; size?: number }) {
 export function AppShell({
   children,
   name,
-  points,
 }: {
   children: React.ReactNode;
   name: string;
-  points: number;
 }) {
   const pathname = usePathname();
   const [fireOn, setFireOn] = useState(true);
@@ -115,7 +112,7 @@ export function AppShell({
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
-        <span className="text-sm">{fireOn ? <FlameIcon color={getFireColor(streak)} /> : ''} {name} • {points} pts</span>
+          <span className="text-sm">{fireOn ? <FlameIcon color={getFireColor(streak)} /> : ""} {name}</span>
           <button onClick={logout} className="text-sm border rounded-full px-3 py-1">Logout</button>
         </div>
       </header>

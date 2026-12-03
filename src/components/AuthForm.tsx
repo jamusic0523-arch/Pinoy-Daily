@@ -46,8 +46,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
       </h1>
       <p className="mt-2 text-muted">
         {mode === "login"
-          ? "Log in to keep your points, ranking, and everyday tools."
-          : "Get 50 welcome points. Track gastos, habits, and Pinoy expenses."}
+          ? "Log in to access your everyday tools."
+          : "Track gastos, manage habits, and estimate everyday Pinoy costs."}
       </p>
       <div className="mt-6 grid gap-3">
         {mode === "register" && (

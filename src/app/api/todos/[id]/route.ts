@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { awardPoints } from "@/lib/points";
+
 import { handleApiError, jsonError } from "@/lib/api";
 
 const schema = z.object({
@@ -27,9 +27,7 @@ export async function PATCH(
         title: body.title ?? todo.title,
       },
     });
-    if (body.done === true && !todo.done) {
-      await awardPoints(user.id, 15, "Completed a task");
-    }
+
     return NextResponse.json({ todo: updated });
   } catch (error) {
     return handleApiError(error);

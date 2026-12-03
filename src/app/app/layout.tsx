@@ -10,7 +10,7 @@ export default async function AppLayout({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return (
-    <AppShell name={user.name} points={user.points}>
+    <AppShell name={user.name}>
       {children}
     </AppShell>
   );

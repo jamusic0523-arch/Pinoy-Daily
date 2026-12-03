@@ -77,19 +77,13 @@ else greeting = "Magandang Gabi";
         <div className="bg-white rounded-2xl shadow-sm p-5">
           <p className="text-xs text-gray-500">Open tasks</p>
           <p className="text-3xl font-serif font-normal mt-2">0</p>
-          <p className="text-xs text-gray-500 mt-1">Finish one for +15 pts</p>
+          <p className="text-xs text-gray-500 mt-1">Take it one task at a time</p>
         </div>
         <div className="bg-white rounded-2xl shadow-sm p-5">
           <p className="text-xs text-gray-500">Habits today</p>
           <p className="text-3xl font-serif font-normal mt-2">0/0</p>
           <p className="text-xs text-gray-500 mt-1">Add your first habit</p>
         </div>
-        <div className="bg-white rounded-2xl shadow-sm p-5">
-          <p className="text-xs text-gray-500">Your rank</p>
-          <p className="text-3xl font-serif font-normal mt-2">#2</p>
-          <p className="text-xs text-gray-500 mt-1">50 points</p>
-        </div>
-
         {/* PUTI NA AT KASING LAKI LANG NG IBA */}
         <Link href="/app/calc" className="bg-white rounded-2xl shadow-sm p-5 hover:shadow-md transition block">
           <p className="text-xs text-gray-500">Gas & Commute today</p>

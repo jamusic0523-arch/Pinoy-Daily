@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { todayKey } from "@/lib/money";
-import { awardPoints } from "@/lib/points";
+
 import { handleApiError, jsonError } from "@/lib/api";
 
 export async function POST(
@@ -25,7 +25,7 @@ export async function POST(
       return NextResponse.json({ done: false });
     }
     await prisma.habitLog.create({ data: { habitId: id, date } });
-    await awardPoints(user.id, 20, "Kept a habit");
+
     return NextResponse.json({ done: true });
   } catch (error) {
     return handleApiError(error);

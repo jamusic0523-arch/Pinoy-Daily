@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { peso } from "@/lib/money";
 
 const FUELS = [
@@ -33,7 +32,6 @@ const BUILDS = {
 type BuildKey = keyof typeof BUILDS;
 
 export function CalcClient() {
-  const router = useRouter();
   const [fuel, setFuel] = useState(FUELS[0].name);
   const [price, setPrice] = useState(String(FUELS[0].price));
   const [km, setKm] = useState("24");
@@ -45,7 +43,6 @@ export function CalcClient() {
   const [watts, setWatts] = useState(String(BUILDS["Budget gaming"].watts));
   const [hours, setHours] = useState("5");
   const [kwh, setKwh] = useState("12.5");
-  const [note, setNote] = useState("");
 
   const gas = useMemo(() => {
     const distance = Number(km) * (roundTrip ? 2 : 1);
@@ -61,20 +58,6 @@ export function CalcClient() {
     return { kwhUsed, powerBill, totalYear: Number(parts) + powerBill * 12 };
   }, [watts, hours, days, kwh, parts]);
 
-  async function award(kind: "gas" | "pc") {
-    const res = await fetch("/api/points/calc", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind }),
-    });
-    const data = await res.json();
-    setNote(
-      data.awarded
-        ? "Nice — +8 points added."
-        : "Calculated. Daily point cap for this tool is already reached.",
-    );
-    router.refresh();
-  }
 
   return (
     <div>
@@ -85,7 +68,6 @@ export function CalcClient() {
         Prices are editable starting points in pesos. Use your current pump
         price and Meralco rate for a closer estimate.
       </p>
-      {note && <p className="mt-3 font-semibold text-leaf">{note}</p>}
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <section className="card p-6">
@@ -161,9 +143,6 @@ export function CalcClient() {
               {gas.liters.toFixed(2)} L for {gas.distance} km
             </p>
           </div>
-          <button className="btn btn-primary mt-4" onClick={() => award("gas")}>
-            Save this estimate · +8 pts
-          </button>
         </section>
 
         <section className="card p-6">
@@ -233,9 +212,6 @@ export function CalcClient() {
               {pc.kwhUsed.toFixed(1)} kWh / month
             </p>
           </div>
-          <button className="btn btn-primary mt-4" onClick={() => award("pc")}>
-            Save this estimate · +8 pts
-          </button>
         </section>
       </div>
     </div>

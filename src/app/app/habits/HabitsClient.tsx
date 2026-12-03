@@ -109,7 +109,7 @@ export function HabitsClient({
         <h1 className="text-3xl" style={{ fontFamily: "var(--font-display)" }}>
           Smart to-do
         </h1>
-        <p className="mt-1 text-muted">Finish a task to earn 15 points.</p>
+        <p className="mt-1 text-muted">Keep track of the tasks you want to finish.</p>
         <form onSubmit={addTodo} className="mt-5 flex gap-2">
           <input
             className="field"
@@ -155,7 +155,7 @@ export function HabitsClient({
         >
           Habit tracker
         </h2>
-        <p className="mt-1 text-muted">Check in today for 20 points each.</p>
+        <p className="mt-1 text-muted">Build a routine by checking in each day.</p>
         <form onSubmit={addHabit} className="mt-5 flex gap-2">
           <input
             className="field"

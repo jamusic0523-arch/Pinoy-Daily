@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
-import { awardPoints } from "@/lib/points";
+
 import { handleApiError, jsonError } from "@/lib/api";
 
 const schema = z.object({
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
         lastLoginAt: new Date(),
       },
     });
-    await awardPoints(user.id, 50, "Welcome bonus");
+
     await createSession(user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {

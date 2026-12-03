@@ -287,7 +287,7 @@ export function BudgetClient({
             )}
 
             <button className="btn btn-primary w-full" type="submit">
-              + Log expense · +5 pts
+              + Log expense
             </button>
           </form>
         </section>

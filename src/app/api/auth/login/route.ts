@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
-import { awardDailyLogin } from "@/lib/points";
+
 import { handleApiError, jsonError } from "@/lib/api";
 
 const schema = z.object({
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       return jsonError("Email or password is incorrect", 401);
     }
     await createSession(user.id);
-    await awardDailyLogin(user.id);
+
     return NextResponse.json({ ok: true });
   } catch (error) {
     return handleApiError(error);

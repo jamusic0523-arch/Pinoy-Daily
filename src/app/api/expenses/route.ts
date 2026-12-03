@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { awardPoints } from "@/lib/points";
+
 import { handleApiError } from "@/lib/api";
 
 const schema = z.object({
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
         note: body.note,
       },
     });
-    await awardPoints(user.id, 5, "Logged an expense");
+
     return NextResponse.json({ expense });
   } catch (error) {
     return handleApiError(error);
