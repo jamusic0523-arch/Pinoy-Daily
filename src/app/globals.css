@@ -271,3 +271,55 @@ main {
 :root[data-theme="dark"] .border-gray-300 {
   border-color: rgba(220, 240, 230, 0.16) !important;
 }
+/* SAKAY PAGE DARK THEME FIX */
+:root[data-theme="dark"] .sakay-page {
+  color: var(--ink) !important;
+}
+
+:root[data-theme="dark"] .sakay-page h1,
+:root[data-theme="dark"] .sakay-page h2,
+:root[data-theme="dark"] .sakay-page h3,
+:root[data-theme="dark"] .sakay-page label {
+  color: var(--ink) !important;
+}
+
+:root[data-theme="dark"] .sakay-page p {
+  color: var(--muted) !important;
+}
+
+:root[data-theme="dark"] .sakay-page [role="alert"] {
+  color: #ff8b8b !important;
+}
+
+:root[data-theme="dark"] .sakay-page > section:nth-of-type(1),
+:root[data-theme="dark"] .sakay-page > section:nth-of-type(2),
+:root[data-theme="dark"] .sakay-page article,
+:root[data-theme="dark"] .sakay-page > section:last-child {
+  background: var(--card) !important;
+  border-color: rgba(220, 240, 230, 0.16) !important;
+}
+
+:root[data-theme="dark"] .sakay-page input {
+  background: #14221f !important;
+  color: var(--ink) !important;
+  border-color: #52665d !important;
+}
+
+:root[data-theme="dark"] .sakay-page input::placeholder {
+  color: #9aaba3 !important;
+}
+
+:root[data-theme="dark"] .sakay-page div[style*="position: absolute"] {
+  background: var(--card) !important;
+  border-color: rgba(220, 240, 230, 0.2) !important;
+}
+
+:root[data-theme="dark"] .sakay-page div[style*="position: absolute"] button {
+  background: var(--card) !important;
+  color: var(--ink) !important;
+  border-bottom-color: rgba(220, 240, 230, 0.12) !important;
+}
+
+:root[data-theme="dark"] .sakay-page div[style*="position: absolute"] button span {
+  color: var(--muted) !important;
+}

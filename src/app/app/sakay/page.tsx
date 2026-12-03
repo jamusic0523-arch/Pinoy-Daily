@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -421,6 +421,7 @@ export default function SakayPage() {
 
   return (
     <main
+      className="sakay-page"
       style={{
         width: "100%",
         maxWidth: 850,
