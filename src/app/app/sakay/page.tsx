@@ -1,9 +1,10 @@
-
+﻿
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useMap } from "react-leaflet";
 import dynamic from "next/dynamic";
+import { COMMUNITY_ROUTES } from "@/data/community-routes";
 
 const MapContainer = dynamic(
   () => import("react-leaflet").then((m) => m.MapContainer),
@@ -261,7 +262,7 @@ function LocationSearch({
               }}
             >
               <strong style={{ display: "block", fontSize: 14 }}>
-                📍 {place.name}
+                ðŸ“ {place.name}
               </strong>
               <span
                 style={{
@@ -280,7 +281,7 @@ function LocationSearch({
 
       {value && (
         <p style={{ color: "#17663a", fontSize: 11, margin: "6px 3px" }}>
-          ✓ Selected: {value.address || value.name}
+          âœ“ Selected: {value.address || value.name}
         </p>
       )}
     </div>
@@ -396,6 +397,17 @@ export default function SakayPage() {
       ) ?? null
     );
   }, [from, to]);
+  const communityRoute = useMemo(() => {
+    if (!from || !to) return null;
+
+    return (
+      COMMUNITY_ROUTES.find(
+        (item) =>
+          normalize(from.name).includes(normalize(item.from)) &&
+          normalize(to.name).includes(normalize(item.to))
+      ) ?? null
+    );
+  }, [from, to]);
 
   const center: [number, number] = from && to
     ? [(from.lat + to.lat) / 2, (from.lng + to.lng) / 2]
@@ -427,7 +439,7 @@ export default function SakayPage() {
             letterSpacing: 1.4,
           }}
         >
-          PINOY DAILY • COMMUTE COMPANION
+          PINOY DAILY â€¢ COMMUTE COMPANION
         </div>
 
         <h1
@@ -438,7 +450,7 @@ export default function SakayPage() {
             margin: "8px 0",
           }}
         >
-          🗺️ Sakay Maps
+          ðŸ—ºï¸ Sakay Maps
         </h1>
 
         <p style={{ color: "#64748b", lineHeight: 1.65, margin: 0 }}>
@@ -471,8 +483,8 @@ export default function SakayPage() {
           }}
         >
           {gettingLocation
-            ? "📍 Getting your location..."
-            : "📍 Use My Current Location"}
+            ? "ðŸ“ Getting your location..."
+            : "ðŸ“ Use My Current Location"}
         </button>
 
         {locationError && (
@@ -483,7 +495,7 @@ export default function SakayPage() {
 
         {currentLocation && (
           <p style={{ color: "#17663a", fontSize: 13 }}>
-            ✓ Ipinapakita ang iyong exact location sa mapa.
+            âœ“ Ipinapakita ang iyong exact location sa mapa.
           </p>
         )}
 
@@ -508,14 +520,14 @@ export default function SakayPage() {
         }}
       >
         <LocationSearch
-          label="📍 SAAN KA GALING?"
+          label="ðŸ“ SAAN KA GALING?"
           placeholder="Hal. SM North EDSA, Quezon City"
           value={from}
           onSelect={setFrom}
         />
 
         <LocationSearch
-          label="🏁 SAAN KA PUPUNTA?"
+          label="ðŸ SAAN KA PUPUNTA?"
           placeholder="Hal. SM Megamall, Mandaluyong"
           value={to}
           onSelect={setTo}
@@ -553,7 +565,7 @@ export default function SakayPage() {
             fontSize: 12,
           }}
         >
-          {beginnerMode ? "✓ Beginner Guide ON" : "Beginner Guide OFF"}
+          {beginnerMode ? "âœ“ Beginner Guide ON" : "Beginner Guide OFF"}
         </button>
       </div>
 
@@ -566,7 +578,7 @@ export default function SakayPage() {
               fontSize: 23,
             }}
           >
-            🧭 Map Guide
+            ðŸ§­ Map Guide
           </h2>
 
           <div
@@ -597,19 +609,19 @@ export default function SakayPage() {
                     fillOpacity: 1,
                   }}
                 >
-                  <Popup>📍 Nandito ka ngayon</Popup>
+                  <Popup>ðŸ“ Nandito ka ngayon</Popup>
                 </CircleMarker>
               )}
 
               {from && (
                 <Marker position={[from.lat, from.lng]}>
-                  <Popup>📍 Origin: {from.name}</Popup>
+                  <Popup>ðŸ“ Origin: {from.name}</Popup>
                 </Marker>
               )}
 
               {to && (
                 <Marker position={[to.lat, to.lng]}>
-                  <Popup>🏁 Destination: {to.name}</Popup>
+                  <Popup>ðŸ Destination: {to.name}</Popup>
                 </Marker>
               )}
 
@@ -674,11 +686,11 @@ export default function SakayPage() {
                   marginBottom: 8,
                 }}
               >
-                {route.from} → {route.to}
+                {route.from} â†’ {route.to}
               </h2>
 
               <p style={{ color: "#64748b", fontSize: 12 }}>
-                Source: {route.sourceName} · Checked: {route.checkedOn}
+                Source: {route.sourceName} Â· Checked: {route.checkedOn}
               </p>
 
               <div
@@ -791,8 +803,95 @@ export default function SakayPage() {
                   fontSize: 13,
                 }}
               >
-                View official source ↗
+                View official source â†—
               </a>
+            </article>
+          ) : communityRoute ? (
+            <article
+              style={{
+                background: "#fff",
+                border: "1px solid #eadfbd",
+                borderRadius: 18,
+                padding: 18,
+              }}
+            >
+              <span
+                style={{
+                  background: "#fff3cd",
+                  color: "#805b10",
+                  padding: "5px 10px",
+                  borderRadius: 999,
+                  fontSize: 10,
+                  fontWeight: 800,
+                }}
+              >
+                COMMUNITY REPORTED
+              </span>
+
+              <h2 style={{ fontFamily: "Georgia, serif", fontSize: 22, fontWeight: 500 }}>
+                {communityRoute.from} → {communityRoute.to}
+              </h2>
+
+              <p style={{ color: "#64748b", fontSize: 12 }}>
+                Firsthand commuter contribution · Reported: {communityRoute.reportedOn}
+              </p>
+
+              <div style={{ background: "#111827", color: "#fff", borderRadius: 13, padding: 15, margin: "16px 0" }}>
+                <div style={{ color: "#cbd5e1", fontSize: 10, fontWeight: 800 }}>
+                  VEHICLE
+                </div>
+                <div style={{ fontSize: 17, fontWeight: 800, marginTop: 7 }}>
+                  {communityRoute.vehicle.length
+                    ? communityRoute.vehicle.join(" / ")
+                    : "Not specified"}
+                </div>
+
+                {communityRoute.signboards.length > 0 && (
+                  <>
+                    <div style={{ color: "#cbd5e1", fontSize: 10, fontWeight: 800, marginTop: 14 }}>
+                      REPORTED SIGNBOARD / KARATULA
+                    </div>
+                    <div style={{ fontSize: 19, fontWeight: 900, marginTop: 7 }}>
+                      {communityRoute.signboards.join(" / ")}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <p style={{ lineHeight: 1.7, fontSize: 13 }}>
+                <strong>Sakayan:</strong> {communityRoute.boardingPoint}
+                <br />
+                <strong>Babaan:</strong> {communityRoute.alightingPoint}
+              </p>
+
+              <h3 style={{ fontSize: 15, marginTop: 18 }}>
+                Commute instructions
+              </h3>
+
+              <ol style={{ paddingLeft: 21, display: "grid", gap: 10, fontSize: 14, lineHeight: 1.65 }}>
+                {communityRoute.instructions.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+
+              {communityRoute.alternatives.length > 0 && (
+                <div style={{ marginTop: 16 }}>
+                  <strong>Alternatives / Notes</strong>
+                  <ul style={{ paddingLeft: 21, lineHeight: 1.6 }}>
+                    {communityRoute.alternatives.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <p style={{ color: "#805b10", background: "#fff9e9", borderRadius: 10, padding: 12, fontSize: 12, lineHeight: 1.6, marginTop: 16 }}>
+                Paalala: Firsthand commuter report ito, pero hindi pa independently verified ng Pinoy Daily. I-confirm ang eksaktong sakayan, babaan at karatula sa driver o dispatcher bago bumiyahe.
+              </p>
+
+              <p style={{ color: "#64748b", fontSize: 12 }}>
+                Source: {communityRoute.source}
+              </p>
             </article>
           ) : (
             <article
@@ -831,7 +930,7 @@ export default function SakayPage() {
             background: "#fff",
           }}
         >
-          <div style={{ fontSize: 38 }}>🚌</div>
+          <div style={{ fontSize: 38 }}>ðŸšŒ</div>
           <h2
             style={{
               fontFamily: "Georgia, serif",
@@ -851,3 +950,5 @@ export default function SakayPage() {
     </main>
   );
 }
+ 
+
