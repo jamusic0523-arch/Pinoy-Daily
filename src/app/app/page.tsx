@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -133,25 +133,25 @@ export default function Page() {
   const shortcuts = [
     {
       href: "/app/budget",
-      icon: "â‚±",
+      icon: "\u20B1",
       title: "Budget",
       description: "Track your spending",
     },
     {
       href: "/app/habits",
-      icon: "âœ“",
+      icon: "\u2713",
       title: "To-do & Habits",
       description: "Organize your day",
     },
     {
       href: "/app/calc",
-      icon: "âŒ",
+      icon: "\u26FD",
       title: "Gas & Commute",
       description: "Calculate your costs",
     },
     {
       href: "/app/sakay",
-      icon: "â†—",
+      icon: "\u2197",
       title: "Map Guide",
       description: "Find your route",
     },
@@ -257,12 +257,12 @@ export default function Page() {
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">Monthly budget</span>
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-100 text-lg font-semibold text-emerald-800">
-                â‚±
+                {"\u20B1"}
               </span>
             </div>
 
             <p className="mt-4 text-3xl font-semibold tracking-tight">
-              {loading ? "â€”" : peso(spent)}
+              {loading ? "\u2014" : peso(spent)}
             </p>
 
             <p className="mt-1 text-sm text-muted">
@@ -292,7 +292,7 @@ export default function Page() {
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">Open tasks</span>
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-100 text-lg text-amber-800">
-                â˜‘
+                {"\u2611"}
               </span>
             </div>
 
@@ -307,7 +307,7 @@ export default function Page() {
             </p>
 
             <p className="mt-5 text-sm font-medium text-emerald-700">
-              View your to-do list â†’
+              View your to-do list {"\u2192"}
             </p>
           </Link>
 
@@ -318,12 +318,12 @@ export default function Page() {
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">Habits today</span>
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-100 text-lg text-sky-800">
-                âœ¦
+                {"\u2726"}
               </span>
             </div>
 
             <p className="mt-4 text-3xl font-semibold tracking-tight">
-              {loading ? "â€”" : `${completedHabits}/${habits.length}`}
+              {loading ? "\u2014" : `${completedHabits}/${habits.length}`}
             </p>
 
             <p className="mt-1 text-sm text-muted">
@@ -361,7 +361,7 @@ export default function Page() {
               href="/app/habits"
               className="text-sm font-semibold text-emerald-700 hover:underline"
             >
-              View all â†’
+              View all {"\u2192"}
             </Link>
           </div>
 
@@ -384,7 +384,7 @@ export default function Page() {
               ))
             ) : (
               <div className="rounded-2xl bg-paper px-4 py-7 text-center">
-                <p className="text-2xl">â˜€ï¸</p>
+                {"\u2600\uFE0F"}
                 <p className="mt-2 font-medium">You're all caught up.</p>
                 <p className="mt-1 text-sm text-muted">
                   Add a task whenever something comes up.
@@ -393,7 +393,7 @@ export default function Page() {
                   href="/app/habits"
                   className="mt-4 inline-block text-sm font-semibold text-emerald-700"
                 >
-                  Add a task â†’
+                  Add a task {"\u2192"}
                 </Link>
               </div>
             )}
@@ -422,7 +422,7 @@ export default function Page() {
                           : "bg-paper text-muted"
                       }`}
                     >
-                      {done ? "âœ“" : "Â·"}
+                      {done ? "\u2713" : "\u00B7"}
                     </span>
                     <span
                       className={`min-w-0 flex-1 truncate text-sm ${
@@ -439,7 +439,7 @@ export default function Page() {
               })
             ) : (
               <div className="rounded-2xl bg-paper px-4 py-7 text-center">
-                <p className="text-2xl">ðŸŒ±</p>
+                {"\u{1F331}"}
                 <p className="mt-2 font-medium">Start a healthy routine.</p>
                 <p className="mt-1 text-sm text-muted">
                   Add habits you want to build.
@@ -452,7 +452,7 @@ export default function Page() {
             href="/app/habits"
             className="mt-5 inline-block text-sm font-semibold text-emerald-700 hover:underline"
           >
-            Manage habits â†’
+            Manage habits {"\u2192"}
           </Link>
         </div>
       </section>
