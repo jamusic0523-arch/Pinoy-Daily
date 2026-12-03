@@ -262,7 +262,7 @@ function LocationSearch({
               }}
             >
               <strong style={{ display: "block", fontSize: 14 }}>
-                ðŸ“ {place.name}
+                📍 {place.name}
               </strong>
               <span
                 style={{
@@ -281,7 +281,7 @@ function LocationSearch({
 
       {value && (
         <p style={{ color: "#17663a", fontSize: 11, margin: "6px 3px" }}>
-          âœ“ Selected: {value.address || value.name}
+          ✓ Selected: {value.address || value.name}
         </p>
       )}
     </div>
@@ -439,7 +439,7 @@ export default function SakayPage() {
             letterSpacing: 1.4,
           }}
         >
-          PINOY DAILY â€¢ COMMUTE COMPANION
+          PINOY DAILY • COMMUTE COMPANION
         </div>
 
         <h1
@@ -450,7 +450,7 @@ export default function SakayPage() {
             margin: "8px 0",
           }}
         >
-          ðŸ—ºï¸ Sakay Maps
+          🗺️ Sakay Maps
         </h1>
 
         <p style={{ color: "#64748b", lineHeight: 1.65, margin: 0 }}>
@@ -483,8 +483,8 @@ export default function SakayPage() {
           }}
         >
           {gettingLocation
-            ? "ðŸ“ Getting your location..."
-            : "ðŸ“ Use My Current Location"}
+            ? "📍 Getting your location..."
+            : "📍 Use My Current Location"}
         </button>
 
         {locationError && (
@@ -495,7 +495,7 @@ export default function SakayPage() {
 
         {currentLocation && (
           <p style={{ color: "#17663a", fontSize: 13 }}>
-            âœ“ Ipinapakita ang iyong exact location sa mapa.
+            ✓ Ipinapakita ang iyong exact location sa mapa.
           </p>
         )}
 
@@ -520,14 +520,14 @@ export default function SakayPage() {
         }}
       >
         <LocationSearch
-          label="ðŸ“ SAAN KA GALING?"
+          label="📍 SAAN KA GALING?"
           placeholder="Hal. SM North EDSA, Quezon City"
           value={from}
           onSelect={setFrom}
         />
 
         <LocationSearch
-          label="ðŸ SAAN KA PUPUNTA?"
+          label="🏁 SAAN KA PUPUNTA?"
           placeholder="Hal. SM Megamall, Mandaluyong"
           value={to}
           onSelect={setTo}
@@ -565,7 +565,7 @@ export default function SakayPage() {
             fontSize: 12,
           }}
         >
-          {beginnerMode ? "âœ“ Beginner Guide ON" : "Beginner Guide OFF"}
+          {beginnerMode ? "✓ Beginner Guide ON" : "Beginner Guide OFF"}
         </button>
       </div>
 
@@ -578,7 +578,7 @@ export default function SakayPage() {
               fontSize: 23,
             }}
           >
-            ðŸ§­ Map Guide
+            🧭 Map Guide
           </h2>
 
           <div
@@ -609,19 +609,19 @@ export default function SakayPage() {
                     fillOpacity: 1,
                   }}
                 >
-                  <Popup>ðŸ“ Nandito ka ngayon</Popup>
+                  <Popup>📍 Nandito ka ngayon</Popup>
                 </CircleMarker>
               )}
 
               {from && (
                 <Marker position={[from.lat, from.lng]}>
-                  <Popup>ðŸ“ Origin: {from.name}</Popup>
+                  <Popup>📍 Origin: {from.name}</Popup>
                 </Marker>
               )}
 
               {to && (
                 <Marker position={[to.lat, to.lng]}>
-                  <Popup>ðŸ Destination: {to.name}</Popup>
+                  <Popup>🏁 Destination: {to.name}</Popup>
                 </Marker>
               )}
 
@@ -686,11 +686,11 @@ export default function SakayPage() {
                   marginBottom: 8,
                 }}
               >
-                {route.from} â†’ {route.to}
+                {route.from} → {route.to}
               </h2>
 
               <p style={{ color: "#64748b", fontSize: 12 }}>
-                Source: {route.sourceName} Â· Checked: {route.checkedOn}
+                Source: {route.sourceName} · Checked: {route.checkedOn}
               </p>
 
               <div
@@ -803,7 +803,7 @@ export default function SakayPage() {
                   fontSize: 13,
                 }}
               >
-                View official source â†—
+                View official source ↗
               </a>
             </article>
           ) : communityRoute ? (
@@ -930,7 +930,7 @@ export default function SakayPage() {
             background: "#fff",
           }}
         >
-          <div style={{ fontSize: 38 }}>ðŸšŒ</div>
+          <div style={{ fontSize: 38 }}>🚌</div>
           <h2
             style={{
               fontFamily: "Georgia, serif",
