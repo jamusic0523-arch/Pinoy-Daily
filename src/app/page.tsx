@@ -2,35 +2,28 @@ import Link from "next/link";
 
 const tools = [
   {
-    letter: "\u20B1",
+    icon: "\u20B1",
     title: "Budget & gastos",
     body: "Set your monthly budget, record expenses, and keep track of where your money goes.",
     color: "#D1FAE5",
     iconColor: "#166534",
   },
   {
-    letter: "\u2713",
+    icon: "\u2713",
     title: "To-do & habits",
     body: "Organize your daily tasks, build better routines, and maintain your streaks.",
     color: "#D1FAE5",
     iconColor: "#166534",
   },
   {
-    letter: "\u26FD",
+    icon: "\u26FD",
     title: "Gas & commute",
     body: "Track your fuel purchases and everyday transportation expenses.",
     color: "#D1FAE5",
     iconColor: "#166534",
   },
   {
-    letter: "P",
-    title: "PC & electricity",
-    body: "Estimate computer power consumption and electricity costs.",
-    color: "#DCEEFF",
-    iconColor: "#2869A5",
-  },
-  {
-    letter: "\u2197",
+    icon: "\u2197",
     title: "Map Guide",
     body: "Get helpful commuting information and understand your routes.",
     color: "#D1FAE5",
@@ -84,7 +77,7 @@ export default function Home() {
 
           <p className="mt-6 max-w-xl text-base leading-8 text-muted sm:text-lg">
             Your budget, daily tasks, habits, commute expenses, and useful
-            everyday tools Ã¢â‚¬â€ all in one simple place.
+            everyday tools, all in one simple place.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -92,7 +85,7 @@ export default function Home() {
               href="/register"
               className="inline-flex min-h-14 items-center justify-center rounded-full bg-leaf px-8 text-base font-bold text-white shadow-xl shadow-emerald-900/15 transition hover:-translate-y-1 hover:opacity-90"
             >
-              Get started for free <span className="ml-2">Ã¢â€ â€™</span>
+              Get started for free <span className="ml-2">{"\u2192"}</span>
             </Link>
             <Link
               href="/login"
@@ -104,10 +97,10 @@ export default function Home() {
 
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted">
             <span className="flex items-center gap-2">
-              <span className="font-bold text-leaf">Ã¢Å“â€œ</span> Simple to use
+              <span className="font-bold text-leaf">{"\u2713"}</span> Simple to use
             </span>
             <span className="flex items-center gap-2">
-              <span className="font-bold text-leaf">Ã¢Å“â€œ</span> Made for everyday life
+              <span className="font-bold text-leaf">{"\u2713"}</span> Made for everyday life
             </span>
           </div>
         </div>
@@ -132,7 +125,7 @@ export default function Home() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-white p-4">
                 <p className="text-xs font-semibold text-gray-500">MONTHLY BUDGET</p>
-                <p className="mt-3 text-2xl font-black text-gray-900">Ã¢â€šÂ±8,500</p>
+                <p className="mt-3 text-2xl font-black text-gray-900">{"\u20B1"}8,500</p>
                 <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-100">
                   <div className="h-full w-[62%] rounded-full bg-emerald-600" />
                 </div>
@@ -161,7 +154,7 @@ export default function Home() {
                 {["Plan your day", "Review your expenses", "Build a better routine"].map((item, index) => (
                   <div key={item} className="flex items-center gap-3">
                     <span className={`grid h-5 w-5 place-items-center rounded-md text-xs font-bold ${index === 0 ? "bg-emerald-600 text-white" : "border border-gray-300 text-transparent"}`}>
-                      Ã¢Å“â€œ
+                      {"\u2713"}
                     </span>
                     <span className={`text-sm ${index === 0 ? "text-gray-400 line-through" : "font-medium text-gray-800"}`}>
                       {item}
@@ -176,7 +169,7 @@ export default function Home() {
                 <p className="text-xs text-emerald-100/60">ONE PLACE FOR YOUR DAY</p>
                 <p className="mt-1 text-sm font-bold">Stay organized. Keep moving.</p>
               </div>
-              <span className="text-2xl text-emerald-300">Ã¢Å“Â¦</span>
+              <span className="text-2xl text-emerald-300">{"\u2726"}</span>
             </div>
           </div>
 
@@ -214,12 +207,12 @@ export default function Home() {
                   className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-100 text-xl font-semibold text-emerald-800 transition group-hover:bg-emerald-700 group-hover:text-white"
                   style={{ backgroundColor: tool.color, color: tool.iconColor }}
                 >
-                  {tool.letter}
+                  {tool.icon}
                 </div>
                 <h3 className="mt-6 text-xl font-bold tracking-tight">{tool.title}</h3>
                 <p className="mt-3 text-sm leading-7 text-muted">{tool.body}</p>
                 <div className="mt-5 text-sm font-bold text-leaf transition group-hover:translate-x-1">
-                  Explore feature <span aria-hidden="true">Ã¢â€ â€™</span>
+                  Explore feature <span aria-hidden="true">{"\u2192"}</span>
                 </div>
               </article>
             ))}
@@ -244,7 +237,7 @@ export default function Home() {
             href="/register"
             className="mt-8 inline-flex min-h-14 items-center justify-center rounded-full bg-white px-8 text-sm font-extrabold text-emerald-950 shadow-lg transition hover:-translate-y-1 hover:bg-emerald-50"
           >
-            Create your free account <span className="ml-2">Ã¢â€ â€™</span>
+            Create your free account <span className="ml-2">{"\u2192"}</span>
           </Link>
         </div>
       </section>
