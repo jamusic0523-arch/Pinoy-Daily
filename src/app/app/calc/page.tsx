@@ -13,7 +13,6 @@ type Entry = {
 type GasEntry = {
   id: string;
   date: string;
-  distance: number;
   amount: number;
   octane: string;
 };
@@ -92,11 +91,10 @@ export default function Page() {
   const todayGasTotal = todayGasEntries.reduce((sum, entry) => sum + entry.amount, 0);
 
   function addGas() {
-    const distance = Number(gDistance);
     const amount = Number(gAmount);
 
-    if (!gDistance || !gAmount || distance <= 0 || amount <= 0) {
-      setError("Enter a valid distance and fuel amount.");
+    if (!gAmount || amount <= 0) {
+      setError("Enter a valid fuel amount.");
       return;
     }
 
@@ -105,7 +103,6 @@ export default function Page() {
     const newEntry: GasEntry = {
       id: `${Date.now()}-${Math.random()}`,
       date: todayStr,
-      distance,
       amount,
       octane: gOctane,
     };
@@ -252,7 +249,7 @@ export default function Page() {
               Add gas record
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Record your fuel purchase and distance.
+              Record your fuel purchase.
             </p>
 
             <div className="mt-5">
@@ -278,18 +275,6 @@ export default function Page() {
             </div>
 
             <div className="mt-5 grid gap-4">
-              <label className="text-sm font-semibold">
-                Distance traveled (km)
-                <input
-                  type="number"
-                  min="0.1"
-                  step="0.1"
-                  value={gDistance}
-                  onChange={(event) => setGDistance(event.target.value)}
-                  placeholder="e.g. 20"
-                  className="field mt-2"
-                />
-              </label>
 
               <label className="text-sm font-semibold">
                 Amount paid (₱)
@@ -347,9 +332,7 @@ export default function Page() {
                 >
                   <div className="min-w-0">
                     <p className="font-semibold">{entry.octane}</p>
-                    <p className="mt-1 text-xs text-muted">
-                      {entry.distance} km traveled
-                    </p>
+
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     <span className="font-bold">{money(entry.amount)}</span>
@@ -520,3 +503,5 @@ export default function Page() {
     </main>
   );
 }
+
+
