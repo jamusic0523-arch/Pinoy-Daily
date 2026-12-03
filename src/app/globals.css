@@ -231,3 +231,43 @@ main {
 :root[data-theme="dark"] [class*="Card"]:hover {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28) !important;
 }
+/* PINoy DAILY DARK UTILITY FIX */
+:root[data-theme="dark"] .bg-white {
+  background-color: var(--card) !important;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .bg-gray-100 {
+  background-color: #293a35 !important;
+}
+
+:root[data-theme="dark"] .text-gray-400 {
+  color: #a1b2aa !important;
+}
+
+:root[data-theme="dark"] .text-gray-500 {
+  color: #a1b2aa !important;
+}
+
+:root[data-theme="dark"] .text-gray-600 {
+  color: #b7c5bf !important;
+}
+
+:root[data-theme="dark"] .text-gray-700 {
+  color: #d0dad5 !important;
+}
+
+:root[data-theme="dark"] .text-gray-800 {
+  color: #e0e8e4 !important;
+}
+
+:root[data-theme="dark"] .text-gray-900,
+:root[data-theme="dark"] .text-black {
+  color: #f1f5f2 !important;
+}
+
+:root[data-theme="dark"] .border-gray-100,
+:root[data-theme="dark"] .border-gray-200,
+:root[data-theme="dark"] .border-gray-300 {
+  border-color: rgba(220, 240, 230, 0.16) !important;
+}
