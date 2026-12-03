@@ -186,7 +186,53 @@ export default function Page() {
             </Link>
 
             <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm text-white">
-              🔥 {streak} day streak
+              {(() => {
+                const colors = [
+                  "#FF7A00", "#FFD700", "#00E5FF", "#AA00FF",
+                  "#FF4081", "#00E676", "#2979FF", "#FF1744",
+                  "#FFFFFF", "#FF00FF",
+                ];
+                const tier = Math.floor(streak / 10);
+                const color = colors[Math.min(tier, colors.length - 1)];
+                const size = tier >= 10 ? 30 : tier >= 5 ? 26 : tier >= 3 ? 23 : 19;
+
+                return (
+                  <svg
+                    width={size}
+                    height={size}
+                    viewBox="0 0 24 24"
+                    style={{
+                      display: "inline-block",
+                      verticalAlign: "middle",
+                      marginRight: 5,
+                      filter: `drop-shadow(0 0 ${tier >= 5 ? 7 : 4}px ${color})`,
+                    }}
+                  >
+                    {tier >= 3 && (
+                      <path
+                        d="M12 1C9 6 3 8 3 15a9 9 0 0 0 18 0c0-4-2-7-5-10 0 4-1 5-2 6C14 7 13 4 12 1Z"
+                        fill={color}
+                        opacity="0.35"
+                      />
+                    )}
+                    <path
+                      d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+                      fill={color}
+                    />
+                    {tier >= 5 && (
+                      <path
+                        d="M12 20c-2 0-3.5-1.5-3.5-3.5 0-1.5 1-2.5 2-3.5 0 1.5 1 2 1.5 2.5.5-1 1-1.5 1.5-2 1 1 2 2 2 3.5A3.5 3.5 0 0 1 12 20Z"
+                        fill="#FFFFFF"
+                        opacity="0.85"
+                      />
+                    )}
+                    {tier >= 10 && (
+                      <circle cx="12" cy="12" r="10" fill="none" stroke={color} strokeWidth="0.6" />
+                    )}
+                  </svg>
+                );
+              })()}
+              {streak} day streak
             </span>
           </div>
         </div>
