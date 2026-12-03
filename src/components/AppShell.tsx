@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useTheme, type ThemeMode } from "@/components/ThemeProvider";
 
 const links = [
   { href: "/app", label: "Home" },
@@ -44,6 +45,7 @@ export function AppShell({
   const pathname = usePathname();
   const [fireOn, setFireOn] = useState(true);
   const [streak, setStreak] = useState(1);
+  const { mode, setMode } = useTheme();
 
   useEffect(() => {
     const today = new Date().toDateString();
@@ -103,6 +105,16 @@ export function AppShell({
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <select
+            aria-label="Theme preference"
+            value={mode}
+            onChange={(event) => setMode(event.target.value as ThemeMode)}
+            className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800"
+          >
+            <option value="auto">Automatic</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
         <span className="text-sm">{fireOn ? <FlameIcon color={getFireColor(streak)} /> : ''} {name} • {points} pts</span>
           <button onClick={logout} className="text-sm border rounded-full px-3 py-1">Logout</button>
         </div>

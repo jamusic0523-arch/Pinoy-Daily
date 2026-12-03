@@ -174,3 +174,60 @@ main {
   position: relative;
   z-index: 1;
 }
+/* PINoy DAILY DARK THEME */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #101a19;
+  --ink: #e8f0ec;
+  --muted: #a1b2aa;
+  --leaf: #36a985;
+  --leaf-deep: #247d63;
+  --gold: #e8b84d;
+  --coral: #ed7969;
+  --card: #1b2926;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] body {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 85% -10%, rgba(44, 130, 103, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 5% 0%, rgba(65, 92, 120, 0.18) 0%, transparent 40%);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .card {
+  background: var(--card);
+  border-color: rgba(220, 240, 230, 0.09);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+:root[data-theme="dark"] .field {
+  color: var(--ink);
+  background: #243530;
+  border-color: rgba(220, 240, 230, 0.16);
+}
+
+:root[data-theme="dark"] .field::placeholder {
+  color: #91a49b;
+}
+
+:root[data-theme="dark"] .btn-ghost {
+  color: var(--ink);
+  border-color: rgba(220, 240, 230, 0.2);
+}
+
+:root[data-theme="dark"] button,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] [class*="card"]:hover,
+:root[data-theme="dark"] [class*="Card"]:hover {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28) !important;
+}
