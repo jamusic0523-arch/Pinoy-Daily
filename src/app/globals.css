@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 :root {
   --paper: #f4efe4;
@@ -322,4 +322,13 @@ main {
 
 :root[data-theme="dark"] .sakay-page div[style*="position: absolute"] button span {
   color: var(--muted) !important;
+}
+
+/* HOME VIEW TASKS BUTTON THEME FIX */
+:root[data-theme="light"] .home-view-tasks {
+  color: #064e3b !important;
+}
+
+:root[data-theme="dark"] .home-view-tasks {
+  color: var(--ink) !important;
 }

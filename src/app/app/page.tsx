@@ -180,7 +180,7 @@ export default function Page() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
               href="/app/habits"
-              className="rounded-full bg-white px-5 py-3 text-sm font-semibold !text-gray-900 transition hover:bg-emerald-50"
+              className="rounded-full home-view-tasks bg-white px-5 py-3 text-sm font-semibold transition hover:bg-emerald-50"
             >
               View my tasks
             </Link>
@@ -486,3 +486,4 @@ export default function Page() {
     </div>
   );
 }
+
