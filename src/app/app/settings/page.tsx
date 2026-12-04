@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTheme, type ThemeMode } from "@/components/ThemeProvider";
 
 type Visibility = "public" | "private";
 
 export default function SettingsPage() {
   const { mode, setMode } = useTheme();
+  const router = useRouter();
   const [visibility, setVisibility] = useState<Visibility>("private");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -61,6 +63,12 @@ export default function SettingsPage() {
     }
   }
 
+
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  }
   const themes: { value: ThemeMode; label: string; description: string }[] = [
     { value: "auto", label: "Automatic", description: "Light during the day, dark at night" },
     { value: "light", label: "Light", description: "A bright and clean appearance" },
@@ -192,6 +200,21 @@ export default function SettingsPage() {
         </p>
         <p className="text-xs text-gray-400">Pinoy Daily</p>
       </section>
+
+      <section className="card space-y-3 p-5">
+        <h2 className="text-xl font-semibold">Account</h2>
+        <p className="text-sm text-gray-500">
+          Sign out of your Pinoy Daily account on this device.
+        </p>
+        <button
+          type="button"
+          onClick={logout}
+          className="rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+        >
+          Logout
+        </button>
+      </section>
     </div>
   );
 }
+

@@ -2,7 +2,7 @@
 
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const links = [
@@ -125,14 +125,6 @@ export function AppShell({
     };
   }, []);
 
-  const router = useRouter();
-
-  async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
-    router.refresh();
-  }
-
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-4 py-5">
       <header className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -155,11 +147,12 @@ export function AppShell({
         </div>
         <div className="flex items-center gap-3">
 <span className="text-sm">{<FlameIcon color={fireOn ? getFireColor(streak) : "#888888"} streak={streak} />} {name}</span>
-          <button onClick={logout} className="text-sm border rounded-full px-3 py-1">Logout</button>
         </div>
       </header>
       <main className="mt-6">{children}</main>
     </div>
   );
 }
+
+
 
