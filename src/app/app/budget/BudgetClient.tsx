@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { peso } from "@/lib/money";
+import { BusinessTracker } from "./BusinessTracker";
 
 const CATEGORIES = [
   "Food",
@@ -292,6 +293,8 @@ export function BudgetClient({
           </form>
         </section>
       </div>
+
+        <BusinessTracker />
 
       <section className="card min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
