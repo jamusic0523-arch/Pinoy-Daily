@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 
 import Link from "next/link";
@@ -89,22 +89,35 @@ export function AppShell({
     let cancelled = false;
 
     async function loadStreak() {
-      try {
-        const legacyStreak = Number.parseInt(localStorage.getItem("streak") || "1", 10);
-        const legacyLastOpen = localStorage.getItem("lastOpen");
+      let legacyStreak = 1;
+      let legacyLastOpen: string | null = null;
 
+      try {
+        legacyStreak = Number.parseInt(
+          localStorage.getItem("streak") || "1",
+          10,
+        );
+        legacyLastOpen = localStorage.getItem("lastOpen");
+      } catch (storageError) {
+        console.warn("Browser streak storage unavailable:", storageError);
+      }
+
+      try {
         const response = await fetch("/api/streak", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            streak: Number.isFinite(legacyStreak) && legacyStreak > 0 ? legacyStreak : 1,
+            streak:
+              Number.isFinite(legacyStreak) && legacyStreak > 0
+                ? legacyStreak
+                : 1,
             lastOpen: legacyLastOpen,
           }),
           cache: "no-store",
         });
 
         if (!response.ok) {
-          throw new Error("Unable to load account streak");
+          throw new Error("Unable to sync account streak");
         }
 
         const data = await response.json();
@@ -115,6 +128,26 @@ export function AppShell({
         }
       } catch (error) {
         console.error("Streak sync failed:", error);
+
+        try {
+          const response = await fetch("/api/streak", {
+            method: "GET",
+            cache: "no-store",
+          });
+
+          if (!response.ok) {
+            throw new Error("Unable to load saved account streak");
+          }
+
+          const data = await response.json();
+
+          if (!cancelled) {
+            setStreak(Math.max(1, Number(data.streak) || 1));
+            setFireOn(true);
+          }
+        } catch (fallbackError) {
+          console.error("Streak fallback failed:", fallbackError);
+        }
       }
     }
 
