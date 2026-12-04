@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -27,7 +27,7 @@ export default function SettingsPage() {
           setVisibility(data.profileVisibility === "public" ? "public" : "private");
         }
       } catch {
-        if (active) setMessage("Hindi ma-load ang settings. Pakisubukan ulit.");
+        if (active) setMessage("Unable to load settings. Please try again.");
       } finally {
         if (active) setLoading(false);
       }
@@ -52,9 +52,9 @@ export default function SettingsPage() {
 
       if (!response.ok) throw new Error("Unable to save");
 
-      setMessage("Na-save ang profile visibility mo.");
+      setMessage("Your profile visibility has been saved.");
     } catch {
-      setMessage("Hindi na-save. Pakisubukan ulit.");
+      setMessage("Unable to save your settings. Please try again.");
       setVisibility(previous);
     } finally {
       setSaving(false);
@@ -62,20 +62,20 @@ export default function SettingsPage() {
   }
 
   const themes: { value: ThemeMode; label: string; description: string }[] = [
-    { value: "auto", label: "Automatic", description: "Araw sa umaga, dark sa gabi" },
-    { value: "light", label: "Light", description: "Maliwanag na appearance" },
-    { value: "dark", label: "Dark", description: "Mas madilim na appearance" },
+    { value: "auto", label: "Automatic", description: "Light during the day, dark at night" },
+    { value: "light", label: "Light", description: "A bright and clean appearance" },
+    { value: "dark", label: "Dark", description: "A darker appearance" },
   ];
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <Link href="/app" className="text-sm text-emerald-700 hover:underline">
-          ← Back to Home
+          Back to Home
         </Link>
         <h1 className="mt-3 text-3xl font-bold">Settings</h1>
         <p className="mt-1 text-sm text-gray-500">
-          I-personalize ang iyong Pinoy Daily experience.
+          Personalize your Pinoy Daily experience.
         </p>
       </div>
 
@@ -83,7 +83,7 @@ export default function SettingsPage() {
         <div>
           <h2 className="text-xl font-semibold">Appearance</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Piliin kung paano mo gustong makita ang Pinoy Daily.
+            Choose how you want Pinoy Daily to look.
           </p>
         </div>
 
@@ -105,7 +105,7 @@ export default function SettingsPage() {
                 {theme.description}
               </span>
               {mode === theme.value && (
-                <span className="mt-3 block text-xs font-semibold">✓ Selected</span>
+                <span className="mt-3 block text-xs font-semibold">Selected</span>
               )}
             </button>
           ))}
@@ -116,7 +116,7 @@ export default function SettingsPage() {
         <div>
           <h2 className="text-xl font-semibold">Privacy</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Ikaw ang may kontrol kung public o private ang iyong profile.
+            You're in control of your profile's visibility. Choose how you want others to see you on Pinoy Daily.
           </p>
         </div>
 
@@ -135,12 +135,12 @@ export default function SettingsPage() {
                   : "border-gray-200"
               }`}
             >
-              <span className="block text-lg">🌐 Public</span>
+              <span className="block text-lg">Public</span>
               <span className="mt-1 block text-sm text-gray-500">
-                Maaaring makita ng ibang users ang iyong public profile.
+                Other users can view your public profile.
               </span>
               {visibility === "public" && (
-                <span className="mt-3 block text-xs font-semibold">✓ Selected</span>
+                <span className="mt-3 block text-xs font-semibold">Selected</span>
               )}
             </button>
 
@@ -155,12 +155,12 @@ export default function SettingsPage() {
                   : "border-gray-200"
               }`}
             >
-              <span className="block text-lg">🔒 Private</span>
+              <span className="block text-lg">Private</span>
               <span className="mt-1 block text-sm text-gray-500">
-                Hindi public ang iyong profile.
+                Your profile is hidden from other users.
               </span>
               {visibility === "private" && (
-                <span className="mt-3 block text-xs font-semibold">✓ Selected</span>
+                <span className="mt-3 block text-xs font-semibold">Selected</span>
               )}
             </button>
           </div>
