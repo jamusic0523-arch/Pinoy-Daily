@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const avatars = [
   "😀", "😎", "😊", "🥳",
@@ -10,6 +11,7 @@ const avatars = [
 ];
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [avatar, setAvatar] = useState("😀");
@@ -68,6 +70,7 @@ export default function ProfilePage() {
       }
 
       setMessage("Your profile has been saved successfully.");
+      router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to save profile.");
     } finally {
@@ -230,3 +233,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+
