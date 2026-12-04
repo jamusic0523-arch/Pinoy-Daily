@@ -1,14 +1,12 @@
-"use client";
+﻿"use client";
 
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useTheme, type ThemeMode } from "@/components/ThemeProvider";
 
 const links = [
   { href: "/app", label: "Home" },
-  { href: "/app/profile", label: "Profile" },
   { href: "/app/budget", label: "Budget" },
   { href: "/app/habits", label: "To-do & habits" },
   { href: "/app/calc", label: "Gas & Commute" },
@@ -86,7 +84,6 @@ export function AppShell({
   const pathname = usePathname();
   const [fireOn, setFireOn] = useState(true);
   const [streak, setStreak] = useState(1);
-  const { mode, setMode } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -157,17 +154,7 @@ export function AppShell({
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <select
-            aria-label="Theme preference"
-            value={mode}
-            onChange={(event) => setMode(event.target.value as ThemeMode)}
-            className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800"
-          >
-            <option value="auto">Automatic</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-          <span className="text-sm">{<FlameIcon color={fireOn ? getFireColor(streak) : "#888888"} streak={streak} />} {name}</span>
+<span className="text-sm">{<FlameIcon color={fireOn ? getFireColor(streak) : "#888888"} streak={streak} />} {name}</span>
           <button onClick={logout} className="text-sm border rounded-full px-3 py-1">Logout</button>
         </div>
       </header>
@@ -175,3 +162,4 @@ export function AppShell({
     </div>
   );
 }
+

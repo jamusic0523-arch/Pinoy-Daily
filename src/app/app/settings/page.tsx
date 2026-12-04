@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -78,6 +78,21 @@ export default function SettingsPage() {
           Personalize your Pinoy Daily experience.
         </p>
       </div>
+
+      <section className="card space-y-3 p-5">
+        <div>
+          <h2 className="text-xl font-semibold">Profile</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage your display name, username, and profile picture.
+          </p>
+        </div>
+        <Link
+          href="/app/profile"
+          className="inline-flex rounded-full border px-4 py-2 text-sm font-medium hover:bg-gray-50"
+        >
+          Manage Profile
+        </Link>
+      </section>
 
       <section className="card space-y-4 p-5">
         <div>
