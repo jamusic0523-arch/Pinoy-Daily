@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 
 import Link from "next/link";
@@ -11,7 +11,8 @@ const links = [
   { href: "/app/budget", label: "Budget" },
   { href: "/app/habits", label: "To-do & habits" },
   { href: "/app/calc", label: "Gas & Commute" },
-  { href: "/app/sakay", label: "Map Guide" }
+  { href: "/app/sakay", label: "Map Guide" },
+  { href: "/app/settings", label: "Settings" }
 ];
 function getFireColor(streak: number) {
   const colors = [
