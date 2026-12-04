@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { useTheme, type ThemeMode } from "@/components/ThemeProvider";
 
 const links = [
   { href: "/app", label: "Home" },
+  { href: "/app/profile", label: "Profile" },
   { href: "/app/budget", label: "Budget" },
   { href: "/app/habits", label: "To-do & habits" },
   { href: "/app/calc", label: "Gas & Commute" },

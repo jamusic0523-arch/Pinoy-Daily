@@ -54,6 +54,10 @@ export async function getCurrentUser() {
       name: true,
       email: true,
       points: true,
+      profileVisibility: true,
+      username: true,
+      avatar: true,
+      profilePhotoUrl: true,
       createdAt: true,
     },
   });
