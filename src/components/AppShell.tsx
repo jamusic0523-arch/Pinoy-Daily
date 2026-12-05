@@ -1,6 +1,5 @@
 "use client";
 
-
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,6 +12,7 @@ const links = [
   { href: "/app/sakay", label: "Map Guide" },
   { href: "/app/settings", label: "Settings" }
 ];
+
 function getFireColor(streak: number) {
   const colors = [
     "#FF7A00",
@@ -74,6 +74,7 @@ function FlameIcon({ color, streak, size = 18 }: {
     </svg>
   );
 }
+
 export function AppShell({
   children,
   name,
@@ -84,6 +85,16 @@ export function AppShell({
   const pathname = usePathname();
   const [fireOn, setFireOn] = useState(true);
   const [streak, setStreak] = useState(1);
+
+  const [profileAvatar, setProfileAvatar] = useState<{
+    avatar: string | null;
+    profilePhotoUrl: string | null;
+    name: string;
+  }>({
+    avatar: "😀",
+    profilePhotoUrl: null,
+    name,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -158,6 +169,38 @@ export function AppShell({
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProfile() {
+      try {
+        const response = await fetch("/api/profile", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (!cancelled && data.profile) {
+          setProfileAvatar({
+            avatar: data.profile.avatar || "😀",
+            profilePhotoUrl: data.profile.profilePhotoUrl || null,
+            name: data.profile.name || name,
+          });
+        }
+      } catch (error) {
+        console.error("Profile loading failed:", error);
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [name]);
+
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-4 py-5">
       <header className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
@@ -178,14 +221,36 @@ export function AppShell({
             })}
           </nav>
         </div>
+
         <div className="flex items-center gap-3">
-<span className="text-sm">{<FlameIcon color={fireOn ? getFireColor(streak) : "#888888"} streak={streak} />} {name}</span>
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <FlameIcon
+              color={fireOn ? getFireColor(streak) : "#888888"}
+              streak={streak}
+            />
+            {profileAvatar.name}
+          </span>
+
+          <Link
+            href="/app/profile"
+            aria-label="Edit profile"
+            title="Edit Profile"
+            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-600 bg-gray-100 text-xl transition hover:scale-105 hover:ring-2 hover:ring-emerald-400"
+          >
+            {profileAvatar.profilePhotoUrl ? (
+              <img
+                src={profileAvatar.profilePhotoUrl}
+                alt="Profile"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              profileAvatar.avatar || "😀"
+            )}
+          </Link>
         </div>
       </header>
+
       <main className="mt-6">{children}</main>
     </div>
   );
 }
-
-
-
