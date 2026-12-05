@@ -134,7 +134,7 @@ export function TotalMoneyTracker() {
           <button
             type="button"
             className="btn btn-secondary mt-2 w-full"
-            disabled={saving || loading || !amount.trim()}
+            disabled={saving || loading || (editing && !amount.trim())}
             onClick={() => {
               if (!editing) {
                 setAmount("");
