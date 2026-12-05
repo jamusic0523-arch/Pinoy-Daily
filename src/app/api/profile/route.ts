@@ -1,5 +1,6 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { del } from "@vercel/blob";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
@@ -14,8 +15,12 @@ const schema = z.object({
     .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
     .transform((value) => value.toLowerCase()),
   avatar: z.string().max(50).nullable().optional(),
-  profilePhotoUrl: z.string().url().max(2048).nullable().optional(),
+  removeProfilePhoto: z.boolean().optional(),
 });
+
+function isOwnedPhoto(path: string | null, userId: string) {
+  return !!path && path.startsWith(`profile-photos/${userId}/`);
+}
 
 export async function GET() {
   try {
@@ -27,7 +32,9 @@ export async function GET() {
         name: user.name,
         username: user.username,
         avatar: user.avatar,
-        profilePhotoUrl: user.profilePhotoUrl,
+        profilePhotoUrl: user.profilePhotoUrl
+          ? `/api/profile/photo/${user.id}`
+          : null,
         profileVisibility: user.profileVisibility,
       },
     });
@@ -49,9 +56,7 @@ export async function PATCH(request: Request) {
         name: body.name,
         username: body.username,
         ...(body.avatar !== undefined && { avatar: body.avatar }),
-        ...(body.profilePhotoUrl !== undefined && {
-          profilePhotoUrl: body.profilePhotoUrl,
-        }),
+        ...(body.removeProfilePhoto && { profilePhotoUrl: null }),
       },
       select: {
         name: true,
@@ -62,7 +67,26 @@ export async function PATCH(request: Request) {
       },
     });
 
-    return NextResponse.json({ ok: true, profile: updated });
+    if (
+      body.removeProfilePhoto &&
+      isOwnedPhoto(user.profilePhotoUrl, user.id)
+    ) {
+      try {
+        await del(user.profilePhotoUrl!);
+      } catch {
+        // The database reference is already cleared.
+      }
+    }
+
+    return NextResponse.json({
+      ok: true,
+      profile: {
+        ...updated,
+        profilePhotoUrl: updated.profilePhotoUrl
+          ? `/api/profile/photo/${user.id}`
+          : null,
+      },
+    });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

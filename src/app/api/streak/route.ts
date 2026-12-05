@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
               },
             });
           },
-          { isolationLevel: "Serializable" },
+
         );
 
         return NextResponse.json({
