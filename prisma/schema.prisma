@@ -21,6 +21,7 @@ model User {
   avatar            String?
   profilePhotoUrl   String?
   createdAt         DateTime        @default(now())
+  totalMoney        Float           @default(0)
   expenses          Expense[]
   budgets           Budget[]
   businessEntries   BusinessEntry[]
@@ -50,21 +51,23 @@ model Budget {
 }
 
 model Todo {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title     String
-  done      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  done       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  totalMoney Float    @default(0)
 }
 
 model Habit {
-  id        String     @id @default(cuid())
-  userId    String
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  createdAt DateTime   @default(now())
-  logs      HabitLog[]
+  id         String     @id @default(cuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  createdAt  DateTime   @default(now())
+  totalMoney Float      @default(0)
+  logs       HabitLog[]
 }
 
 model HabitLog {
@@ -77,12 +80,13 @@ model HabitLog {
 }
 
 model PointEvent {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  amount    Int
-  reason    String
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount     Int
+  reason     String
+  createdAt  DateTime @default(now())
+  totalMoney Float    @default(0)
 }
 
 model BusinessEntry {

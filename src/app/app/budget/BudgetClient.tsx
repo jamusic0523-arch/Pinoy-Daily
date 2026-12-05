@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { peso } from "@/lib/money";
 import { BusinessTracker } from "./BusinessTracker";
+import { TotalMoneyTracker } from "./TotalMoneyTracker";
 
 const CATEGORIES = [
   "Food",
@@ -293,6 +294,8 @@ export function BudgetClient({
           </form>
         </section>
       </div>
+
+        <TotalMoneyTracker />
 
         <BusinessTracker />
 
