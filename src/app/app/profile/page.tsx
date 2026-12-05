@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -70,6 +70,7 @@ export default function ProfilePage() {
       }
 
       setMessage("Your profile has been saved successfully.");
+      window.dispatchEvent(new Event("profile-updated"));
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to save profile.");

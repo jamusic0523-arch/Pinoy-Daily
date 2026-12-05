@@ -196,8 +196,15 @@ export function AppShell({
 
     loadProfile();
 
+    function handleProfileUpdated() {
+      loadProfile();
+    }
+
+    window.addEventListener("profile-updated", handleProfileUpdated);
+
     return () => {
       cancelled = true;
+      window.removeEventListener("profile-updated", handleProfileUpdated);
     };
   }, [name]);
 
