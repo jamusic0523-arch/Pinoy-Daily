@@ -79,7 +79,10 @@ export default function MobileDashboard({
               {dateLabel || "YOUR DAILY MOMENTUM"}
             </span>
             <span className="shrink-0 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold">
-              {"\u{1F525}"} {streak} day streak
+              <svg width="18" height="18" viewBox="0 0 24 24" fill={streak >= 365 ? "#FF00FF" : streak >= 300 ? "#FFFFFF" : streak >= 250 ? "#00E5FF" : streak >= 200 ? "#FF4081" : streak >= 150 ? "#AA00FF" : streak >= 100 ? "#2979FF" : streak >= 50 ? "#00E676" : streak >= 30 ? "#FFD700" : "#FF7A00"} style={{ verticalAlign: "middle", display: "inline-block", marginRight: 4 }}>
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+              </svg>
+              {streak} day streak
             </span>
           </div>
 
