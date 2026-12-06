@@ -418,7 +418,7 @@ export default function ProfilePage() {
                 minLength={2}
                 maxLength={40}
                 required
-                className="w-full rounded-xl border border-gray-300 bg-transparent px-4 py-3"
+                className="pd-input w-full rounded-xl border border-gray-300 bg-transparent px-4 py-3 text-base"
                 placeholder="Your display name"
               />
             </div>
@@ -442,7 +442,7 @@ export default function ProfilePage() {
                   maxLength={20}
                   pattern="[a-zA-Z0-9_]+"
                   required
-                  className="w-full bg-transparent px-2 py-3 outline-none"
+                  className="pd-input w-full bg-transparent px-2 py-3 text-base outline-none"
                   placeholder="yourusername"
                 />
               </div>

@@ -96,7 +96,7 @@ export default function SettingsPage() {
         </div>
         <Link
           href="/app/profile"
-          className="inline-flex rounded-full border px-4 py-2 text-sm font-medium hover:bg-gray-50"
+          className="inline-flex min-h-12 items-center rounded-full border px-5 text-sm font-medium hover:bg-gray-50"
         >
           Manage Profile
         </Link>
@@ -209,7 +209,7 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={logout}
-          className="rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+          className="inline-flex min-h-12 items-center rounded-full border border-red-300 px-5 text-sm font-medium text-red-600 hover:bg-red-50"
         >
           Logout
         </button>

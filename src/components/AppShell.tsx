@@ -5,13 +5,97 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const links = [
-  { href: "/app", label: "Home" },
-  { href: "/app/budget", label: "Budget" },
-  { href: "/app/habits", label: "To-do & habits" },
-  { href: "/app/calc", label: "Gas & Commute" },
-  { href: "/app/sakay", label: "Map Guide" },
-  { href: "/app/settings", label: "Settings" }
-];
+  { href: "/app", label: "Home", short: "Home", icon: "home" },
+  { href: "/app/messages", label: "Messages", short: "Chat", icon: "messages" },
+  { href: "/app/budget", label: "Budget", short: "Budget", icon: "budget" },
+  { href: "/app/habits", label: "To-do & habits", short: "Habits", icon: "habits" },
+  { href: "/app/calc", label: "Gas & Commute", short: "Gas", icon: "gas" },
+  { href: "/app/sakay", label: "Map Guide", short: "Map", icon: "map" },
+  { href: "/app/profile", label: "Profile", short: "Profile", icon: "profile" },
+  { href: "/app/settings", label: "Settings", short: "Settings", icon: "settings" },
+] as const;
+
+function NavIcon({ name }: { name: (typeof links)[number]["icon"] }) {
+  const common = {
+    width: 22,
+    height: 22,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+
+  if (name === "home") {
+    return (
+      <svg {...common}>
+        <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" />
+      </svg>
+    );
+  }
+  if (name === "budget") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="6" width="18" height="13" rx="2" />
+        <path d="M3 10h18M7 6V4M17 6V4" />
+      </svg>
+    );
+  }
+  if (name === "habits") {
+    return (
+      <svg {...common}>
+        <path d="M9 11.5 11.2 14 15.5 9" />
+        <rect x="4" y="3.5" width="16" height="17" rx="2" />
+      </svg>
+    );
+  }
+  if (name === "gas") {
+    return (
+      <svg {...common}>
+        <path d="M6 20V6.5A2.5 2.5 0 0 1 8.5 4h5A2.5 2.5 0 0 1 16 6.5V20" />
+        <path d="M6 20h10M16 9h2.2a1.8 1.8 0 0 1 1.8 1.8V15a2 2 0 0 0 2 2" />
+        <path d="M8.5 8.5h5" />
+      </svg>
+    );
+  }
+  if (name === "map") {
+    return (
+      <svg {...common}>
+        <path d="M9 18.5 4 20.5V6.5L9 4.5l6 2 5-2v14l-5 2-6-2Z" />
+        <path d="M9 4.5v14M15 6.5v14" />
+      </svg>
+    );
+  }
+  if (name === "profile") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </svg>
+    );
+  }
+  if (name === "messages") {
+    return (
+      <svg {...common}>
+        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.2A7.5 7.5 0 1 1 20 11.5Z" />
+        <path d="M8 11h8M8 14h5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" />
+    </svg>
+  );
+}
+
+function isNavActive(pathname: string, href: string) {
+  if (href === "/app") return pathname === "/app";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 function getFireColor(streak: number) {
   const colors = [
@@ -86,6 +170,9 @@ export function AppShell({
   const [fireOn, setFireOn] = useState(true);
   const [streak, setStreak] = useState(1);
   const [showIntro, setShowIntro] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(true);
 
   useEffect(() => {
     const introTimer = setTimeout(() => setShowIntro(false), 2300);
@@ -214,8 +301,33 @@ export function AppShell({
     };
   }, [name]);
 
+  const primaryLinks = links.filter(
+    (item) => !["/app/profile", "/app/settings"].includes(item.href),
+  );
+  const moreLinks = links.filter(
+    (item) => item.href === "/app/settings",
+  );
+
+  function renderNavLink(item: (typeof links)[number]) {
+    const active = isNavActive(pathname, item.href);
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => setMobileMenuOpen(false)}
+        aria-current={active ? "page" : undefined}
+        title={sidebarCollapsed ? item.label : undefined}
+        className={`pd-side-link ${active ? "is-active" : ""}`}
+      >
+        <NavIcon name={item.icon} />
+        <span>{item.label}</span>
+      </Link>
+    );
+  }
+
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-4 py-5">
+    <div className={`pd-shell ${sidebarCollapsed ? "pd-sidebar-collapsed" : ""}`}>
       {showIntro && (
         <div className="pd-intro-overlay" role="status" aria-label="Loading Pinoy Daily">
           <div className="pd-intro-content">
@@ -230,46 +342,40 @@ export function AppShell({
           </div>
         </div>
       )}
-      <header className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <Link href="/app" className="font-bold text-lg">Pinoy Daily</Link>
-          <nav className="flex gap-2 flex-wrap">
-            {links.map((l) => {
-              const active = pathname === l.href;
-              return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className={`rounded-full px-3 py-1 text-sm ${active ? "bg-emerald-700 text-white" : "bg-gray-100"}`}
-                >
-                  {l.label}
-                </Link>
-              );
-            })}
-          </nav>
+
+      <header className="pd-topbar">
+        <div className="pd-topbar-brand">
+          <button
+            type="button"
+            className="pd-mobile-menu-button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open navigation menu"
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+          <Link href="/app" className="pd-brand-link">Pinoy Daily</Link>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-2 text-sm font-medium">
-            <FlameIcon
-              color={fireOn ? getFireColor(streak) : "#888888"}
-              streak={streak}
-            />
-            {profileAvatar.name}
+        <div className="pd-topbar-user">
+          <span className="pd-user-streak">
+            <span className="pd-flame">
+              <FlameIcon
+                color={fireOn ? getFireColor(streak) : "#888888"}
+                streak={streak}
+              />
+            </span>
+            <span className="pd-user-name">{profileAvatar.name}</span>
           </span>
-
           <Link
             href="/app/profile"
             aria-label="Edit profile"
             title="Edit Profile"
-            className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-600 bg-gray-100 text-xl transition hover:scale-105 hover:ring-2 hover:ring-emerald-400"
+            className="pd-header-avatar"
           >
             {profileAvatar.profilePhotoUrl ? (
-              <img
-                src={profileAvatar.profilePhotoUrl}
-                alt="Profile"
-                className="h-full w-full object-cover"
-              />
+              <img src={profileAvatar.profilePhotoUrl} alt="Profile" />
             ) : (
               profileAvatar.avatar || "😀"
             )}
@@ -277,7 +383,120 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="mt-6">{children}</main>
+      <aside className="pd-sidebar" aria-label="Main navigation">
+        <div className="pd-sidebar-heading">
+          <span className="pd-sidebar-section-label">MENU</span>
+          <button
+            type="button"
+            className="pd-sidebar-toggle"
+            onClick={() => setSidebarCollapsed((value) => !value)}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {sidebarCollapsed ? "›" : "‹"}
+          </button>
+        </div>
+
+        <nav className="pd-sidebar-nav">
+          {primaryLinks.map((item) => renderNavLink(item))}
+        </nav>
+
+        <div className="pd-sidebar-more">
+          <button
+            type="button"
+            className="pd-sidebar-more-toggle"
+            onClick={() => setMoreMenuOpen((value) => !value)}
+            aria-expanded={moreMenuOpen}
+          >
+            <span>More</span>
+            <span>{moreMenuOpen ? "−" : "+"}</span>
+          </button>
+          {moreMenuOpen && (
+            <nav className="pd-sidebar-nav pd-sidebar-secondary">
+              {moreLinks.map((item) => renderNavLink(item))}
+            </nav>
+          )}
+        </div>
+      </aside>
+
+      {mobileMenuOpen && (
+        <div className="pd-mobile-drawer-layer">
+          <button
+            type="button"
+            className="pd-mobile-drawer-backdrop"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+          />
+          <aside className="pd-mobile-drawer" aria-label="Mobile navigation">
+            <div className="pd-mobile-drawer-header">
+              <Link
+                href="/app"
+                className="pd-brand-link"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Pinoy Daily
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="pd-mobile-drawer-user">
+              <Link
+                href="/app/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className="pd-header-avatar"
+              >
+                {profileAvatar.profilePhotoUrl ? (
+                  <img src={profileAvatar.profilePhotoUrl} alt="Profile" />
+                ) : (
+                  profileAvatar.avatar || "😀"
+                )}
+              </Link>
+              <div>
+                <strong>{profileAvatar.name}</strong>
+                <span>View your profile</span>
+              </div>
+            </div>
+
+            <nav className="pd-sidebar-nav">
+              {links.filter((item) => item.href !== "/app/profile").map((item) => renderNavLink(item))}
+            </nav>
+          </aside>
+        </div>
+      )}
+
+      <main className="pd-main">{children}</main>
+
+      <nav className="pd-tabbar" aria-label="Primary navigation">
+        {[links[0], links[1], links[2], links[3], links[5]].map((item) => {
+          const active = isNavActive(pathname, item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              aria-label={item.label}
+            >
+              <NavIcon name={item.icon} />
+              <span>{item.short}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="More navigation options"
+        >
+          <span className="pd-tabbar-more-icon">•••</span>
+          <span>More</span>
+        </button>
+      </nav>
     </div>
   );
 }

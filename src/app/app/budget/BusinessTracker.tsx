@@ -291,7 +291,7 @@ export function BusinessTracker() {
                   </strong>
                   <button
                     type="button"
-                    className="text-sm font-medium text-coral hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-coral hover:underline"
                     onClick={() => removeEntry(entry.id)}
                   >
                     Remove

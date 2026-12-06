@@ -68,7 +68,7 @@ export default function MobileDashboard({
     .join("") || "PD";
 
   return (
-    <div className="space-y-6 pb-4 lg:hidden">
+    <div className="pd-mobile-dashboard space-y-6 pb-4 lg:hidden">
 <section className="relative overflow-hidden rounded-[1.8rem] bg-[#0a4d3c] p-5 text-white shadow-lg shadow-emerald-950/10">
         <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full border-[26px] border-white/[0.06]" />
         <div className="pointer-events-none absolute -bottom-20 -right-5 h-44 w-44 rounded-full bg-emerald-300/[0.08] blur-2xl" />
@@ -127,7 +127,7 @@ export default function MobileDashboard({
 
         <Link
           href="/app/budget"
-          className="block rounded-[1.6rem] border border-[color:var(--border)] bg-[color:var(--card)] p-5 shadow-sm active:scale-[0.99]"
+          className="block rounded-[1.6rem] border border-gray-200 bg-[color:var(--card)] p-5 shadow-sm active:scale-[0.99]"
         >
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -158,7 +158,7 @@ export default function MobileDashboard({
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-[color:var(--border)] pt-4">
+          <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-4">
             <span className="text-xs text-muted">
               {budget > 0 ? "Remaining balance" : "Set your monthly budget"}
             </span>
@@ -172,7 +172,7 @@ export default function MobileDashboard({
       <section className="grid grid-cols-2 gap-3">
         <Link
           href="/app/habits"
-          className="rounded-[1.4rem] border border-[color:var(--border)] bg-[color:var(--card)] p-4 shadow-sm active:scale-[0.98]"
+          className="rounded-[1.4rem] border border-gray-200 bg-[color:var(--card)] p-4 shadow-sm active:scale-[0.98]"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-lg text-amber-800">
             {"\u{1F4CB}"}
@@ -185,7 +185,7 @@ export default function MobileDashboard({
 
         <Link
           href="/app/habits"
-          className="rounded-[1.4rem] border border-[color:var(--border)] bg-[color:var(--card)] p-4 shadow-sm active:scale-[0.98]"
+          className="rounded-[1.4rem] border border-gray-200 bg-[color:var(--card)] p-4 shadow-sm active:scale-[0.98]"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-lg text-emerald-800">
             {"\u2713"}
@@ -198,7 +198,7 @@ export default function MobileDashboard({
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
-      <section className="rounded-[1.6rem] border border-[color:var(--border)] bg-[color:var(--card)] p-5 shadow-sm">
+      <section className="rounded-[1.6rem] border border-gray-200 bg-[color:var(--card)] p-5 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
@@ -244,7 +244,7 @@ export default function MobileDashboard({
         </div>
       </section>
 
-      <section className="rounded-[1.6rem] border border-[color:var(--border)] bg-[color:var(--card)] p-5 shadow-sm">
+      <section className="rounded-[1.6rem] border border-gray-200 bg-[color:var(--card)] p-5 shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
@@ -302,7 +302,7 @@ export default function MobileDashboard({
             <Link
               key={item.href}
               href={item.href}
-              className="flex min-h-32 flex-col rounded-[1.4rem] border border-[color:var(--border)] bg-[color:var(--card)] p-4 shadow-sm transition active:scale-[0.97]"
+              className="flex min-h-32 flex-col rounded-[1.4rem] border border-gray-200 bg-[color:var(--card)] p-4 shadow-sm transition active:scale-[0.97]"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-xl text-emerald-800">
                 {item.icon}

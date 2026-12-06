@@ -42,6 +42,7 @@ export function BudgetClient({
   const [expenses, setExpenses] = useState(initialExpenses);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [activeSection, setActiveSection] = useState<"finance" | "money" | "business">("finance");
 
   const spent = useMemo(
     () => expenses.reduce((sum, item) => sum + item.amount, 0),
@@ -128,8 +129,23 @@ export function BudgetClient({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="grid min-w-0 gap-5">
+    <div className="grid gap-5">
+      <nav className="grid grid-cols-3 gap-2" aria-label="Budget sections">
+        <button type="button" onClick={() => setActiveSection("finance")} className={`rounded-2xl border p-3 text-center text-sm font-semibold transition ${activeSection === "finance" ? "border-leaf bg-leaf text-white" : "border-gray-200 bg-paper text-muted"}`}>
+          Personal Finance
+        </button>
+        <button type="button" onClick={() => setActiveSection("money")} className={`rounded-2xl border p-3 text-center text-sm font-semibold transition ${activeSection === "money" ? "border-leaf bg-leaf text-white" : "border-gray-200 bg-paper text-muted"}`}>
+          Personal Money
+        </button>
+        <button type="button" onClick={() => setActiveSection("business")} className={`rounded-2xl border p-3 text-center text-sm font-semibold transition ${activeSection === "business" ? "border-leaf bg-leaf text-white" : "border-gray-200 bg-paper text-muted"}`}>
+          Business & Income
+        </button>
+      </nav>
+
+      {activeSection === "finance" && (
+        <>
+          <div className="grid min-w-0 gap-5 lg:grid-cols-[1.05fr_0.95fr]">
+            <div className="grid min-w-0 gap-5">
         <section className="card overflow-hidden p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -295,9 +311,6 @@ export function BudgetClient({
         </section>
       </div>
 
-        <TotalMoneyTracker />
-
-        <BusinessTracker />
 
       <section className="card min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -338,7 +351,7 @@ export function BudgetClient({
                     {peso(item.amount)}
                   </strong>
                   <button
-                    className="text-sm font-medium text-coral hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm font-medium text-coral hover:underline"
                     onClick={() => remove(item.id)}
                     type="button"
                   >
@@ -349,7 +362,14 @@ export function BudgetClient({
             ))}
           </ul>
         )}
-      </section>
+          </section>
+          </div>
+        </>
+      )}
+
+      {activeSection === "money" && <TotalMoneyTracker />}
+
+      {activeSection === "business" && <BusinessTracker />}
     </div>
   );
 }

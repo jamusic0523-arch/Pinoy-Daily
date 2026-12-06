@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -299,11 +299,11 @@ export function HabitsClient({
                       checked={todo.done}
                       disabled={busy !== null}
                       onChange={() => toggleTodo(todo)}
-                      className="h-5 w-5 shrink-0 accent-emerald-600"
+                      className="h-6 w-6 shrink-0 accent-emerald-600"
                       aria-label={`Complete ${todo.title}`}
                     />
                     <span className="min-w-0 flex-1 break-words text-sm font-medium">{todo.title}</span>
-                    <button type="button" disabled={busy !== null} onClick={() => removeTodo(todo.id)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-40">
+                    <button type="button" disabled={busy !== null} onClick={() => removeTodo(todo.id)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-40">
                       Remove
                     </button>
                   </li>
@@ -323,11 +323,11 @@ export function HabitsClient({
                       checked={todo.done}
                       disabled={busy !== null}
                       onChange={() => toggleTodo(todo)}
-                      className="h-5 w-5 shrink-0 accent-emerald-600"
+                      className="h-6 w-6 shrink-0 accent-emerald-600"
                       aria-label={`Undo ${todo.title}`}
                     />
                     <span className="min-w-0 flex-1 break-words text-sm text-muted line-through">{todo.title}</span>
-                    <button type="button" disabled={busy !== null} onClick={() => removeTodo(todo.id)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-40">
+                    <button type="button" disabled={busy !== null} onClick={() => removeTodo(todo.id)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-40">
                       Remove
                     </button>
                   </li>
@@ -397,7 +397,7 @@ export function HabitsClient({
                           type="button"
                           disabled={busy !== null}
                           onClick={() => toggleHabit(habit)}
-                          className={`rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${
+                          className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${
                             done
                               ? "bg-emerald-600 text-white"
                               : "border border-[var(--border)] bg-[var(--surface)] hover:border-emerald-500"
@@ -407,7 +407,7 @@ export function HabitsClient({
                         </button>
                       </div>
                       <div className="mt-3 flex justify-end">
-                        <button type="button" disabled={busy !== null} onClick={() => removeHabit(habit.id)} className="text-xs font-semibold text-red-500 hover:underline disabled:opacity-40">
+                        <button type="button" disabled={busy !== null} onClick={() => removeHabit(habit.id)} className="inline-flex min-h-11 items-center text-sm font-semibold text-red-500 hover:underline disabled:opacity-40">
                           Remove habit
                         </button>
                       </div>

@@ -36,8 +36,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="card mx-auto w-full max-w-md p-8">
-      <p className="text-sm font-semibold tracking-wide text-leaf">PINOY DAILY</p>
+    <form onSubmit={onSubmit} className="card mx-auto w-full max-w-md p-6 sm:p-8">
+      <Link href="/" className="text-sm font-semibold tracking-wide text-leaf">
+        PINOY DAILY
+      </Link>
       <h1
         className="mt-2 text-3xl text-ink"
         style={{ fontFamily: "var(--font-display)" }}

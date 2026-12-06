@@ -340,7 +340,7 @@ export default function Page() {
                       type="button"
                       onClick={() => removeGas(entry.id)}
                       aria-label="Delete gas record"
-                      className="rounded-lg px-2 py-1 text-sm font-semibold text-red-500 hover:bg-red-500/10"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-red-500 hover:bg-red-500/10"
                     >
                       ✕
                     </button>
@@ -479,7 +479,7 @@ export default function Page() {
                       type="button"
                       onClick={() => removeCommute(entry.id)}
                       aria-label="Delete commute record"
-                      className="rounded-lg px-2 py-1 text-sm font-semibold text-red-500 hover:bg-red-500/10"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-red-500 hover:bg-red-500/10"
                     >
                       ✕
                     </button>

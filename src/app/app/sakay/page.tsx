@@ -182,7 +182,7 @@ function LocationSearch({
     border: "1px solid #d1d5db",
     background: "#fff",
     color: "#172033",
-    fontSize: 15,
+    fontSize: 16,
     outlineColor: "#006747",
   };
 

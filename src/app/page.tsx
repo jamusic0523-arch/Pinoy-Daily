@@ -35,7 +35,7 @@ export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-paper text-ink">
       {/* Navigation */}
-      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8 lg:px-10">
         <Link href="/" className="flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-leaf text-sm font-black tracking-tight text-white shadow-lg">
             PD
@@ -60,7 +60,7 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-12 sm:px-8 sm:pb-28 sm:pt-16 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-20">
+      <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-5 pb-16 pt-6 sm:gap-12 sm:px-8 sm:pb-28 sm:pt-16 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pt-20">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-700/15 bg-emerald-500/10 px-4 py-2 text-xs font-bold tracking-wide text-leaf">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -181,7 +181,7 @@ export default function Home() {
       </section>
 
       {/* Features */}
-      <section className="border-y border-[var(--border)] bg-[var(--card)]/50 px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+      <section className="border-y border-[var(--border)] bg-[var(--card)]/50 px-5 py-14 sm:px-8 sm:py-24 lg:px-10">
         <div className="mx-auto max-w-7xl">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-extrabold tracking-[0.2em] text-leaf">WHAT YOU CAN DO</p>
@@ -221,7 +221,7 @@ export default function Home() {
       </section>
 
       {/* Closing CTA */}
-      <section className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+      <section className="px-5 py-14 sm:px-8 sm:py-24 lg:px-10">
         <div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-[#123D30] px-6 py-14 text-center text-white shadow-2xl shadow-emerald-950/10 sm:px-12 sm:py-20">
           <p className="text-xs font-bold tracking-[0.2em] text-emerald-200">START WITH TODAY</p>
           <h2
@@ -243,7 +243,7 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[var(--border)] px-5 py-7 sm:px-8 lg:px-10">
+      <footer className="border-t border-[var(--border)] px-5 py-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
           <div className="flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-leaf text-xs font-black text-white">PD</span>
