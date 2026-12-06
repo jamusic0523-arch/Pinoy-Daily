@@ -146,6 +146,17 @@ export function MessengerClient() {
   const [startingConversation, setStartingConversation] = useState(false);
   const [draft, setDraft] = useState("");
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [reactionPickerFor, setReactionPickerFor] = useState<string | null>(null);
+  const [reactingTo, setReactingTo] = useState<string | null>(null);
+  const [activeMessageMenuId, setActiveMessageMenuId] = useState<string | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState("spam");
+  const [reportDetails, setReportDetails] = useState("");
+  const [messageActionLoading, setMessageActionLoading] = useState<string | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
   const [loadingInbox, setLoadingInbox] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
@@ -349,11 +360,184 @@ export function MessengerClient() {
 
       setMessages((current) => [...current, data.message]);
       setDraft("");
+      setReplyingTo(null);
       loadConversations(search);
     } catch {
       setError("Message could not be sent. Check your connection.");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleReaction(message: Message, emoji: string) {
+    if (!selectedId || reactingTo) return;
+
+    const ownReaction = message.reactions?.find(
+      (reaction) => reaction.userId !== recipient?.id,
+    );
+    const removing = ownReaction?.emoji === emoji;
+
+    setReactingTo(message.id);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/messages/${message.id}/reaction`,
+        {
+          method: removing ? "DELETE" : "PATCH",
+          ...(!removing
+            ? {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ emoji }),
+              }
+            : {}),
+        },
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setError(data.error || "Could not update reaction.");
+        return;
+      }
+
+      setReactionPickerFor(null);
+      await loadMessages(selectedId);
+    } catch {
+      setError("Could not update reaction. Check your connection.");
+    } finally {
+      setReactingTo(null);
+    }
+  }
+
+  async function handleMessageAction(
+    message: Message,
+    action: "reply" | "copy" | "edit" | "unsend" | "delete",
+  ) {
+    if (action === "reply") {
+      setReplyingTo(message);
+      setActiveMessageMenuId(null);
+      return;
+    }
+
+    if (action === "copy") {
+      if (!message.content) return;
+      try {
+        await navigator.clipboard.writeText(message.content);
+        setActiveMessageMenuId(null);
+      } catch {
+        setError("Could not copy this message.");
+      }
+      return;
+    }
+
+    if (action === "edit") {
+      setEditingMessageId(message.id);
+      setEditDraft(message.content ?? "");
+      setDraft(message.content ?? "");
+      setReplyingTo(null);
+      setActiveMessageMenuId(null);
+      return;
+    }
+
+    if (action === "unsend" && !window.confirm("Unsend this message for everyone?")) {
+      return;
+    }
+
+    if (action === "delete" && !window.confirm("Delete this message from your inbox only?")) {
+      return;
+    }
+
+    setMessageActionLoading(message.id);
+    setError("");
+
+    try {
+      const response = await fetch(
+        action === "unsend"
+          ? `/api/messages/${message.id}`
+          : `/api/messages/${message.id}/delete-for-me`,
+        { method: "DELETE" },
+      );
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setError(data.error || "Could not update this message.");
+        return;
+      }
+
+      setActiveMessageMenuId(null);
+      await loadMessages(selectedId);
+      loadConversations(search);
+    } catch {
+      setError("Could not update this message. Check your connection.");
+    } finally {
+      setMessageActionLoading(null);
+    }
+  }
+
+  async function saveEditedMessage(event: FormEvent) {
+    event.preventDefault();
+    if (!editingMessageId || !editDraft.trim() || messageActionLoading) return;
+
+    setMessageActionLoading(editingMessageId);
+    setError("");
+
+    try {
+      const response = await fetch(`/api/messages/${editingMessageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: editDraft.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setError(data.error || "Could not edit this message.");
+        return;
+      }
+
+      setEditingMessageId(null);
+      setEditDraft("");
+      setDraft("");
+      await loadMessages(selectedId);
+      loadConversations(search);
+    } catch {
+      setError("Could not edit this message. Check your connection.");
+    } finally {
+      setMessageActionLoading(null);
+    }
+  }
+
+  async function submitMessageReport(message: Message) {
+    if (messageActionLoading) return;
+
+    setMessageActionLoading(message.id);
+    setError("");
+
+    try {
+      const response = await fetch(`/api/messages/${message.id}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reason: reportReason,
+          ...(reportDetails.trim() ? { details: reportDetails.trim() } : {}),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setError(data.error || "Could not report this message.");
+        return;
+      }
+
+      setReportingMessageId(null);
+      setActiveMessageMenuId(null);
+      setReportDetails("");
+      setReportReason("spam");
+      setError("Your report has been submitted.");
+    } catch {
+      setError("Could not submit report. Check your connection.");
+    } finally {
+      setMessageActionLoading(null);
     }
   }
 
@@ -940,7 +1124,7 @@ export function MessengerClient() {
       </aside>
 
       <section
-        className={`card flex min-h-[560px] min-w-0 flex-col overflow-hidden ${
+        className={`card flex h-[75dvh] min-h-[420px] max-h-[800px] min-w-0 flex-col overflow-hidden lg:min-h-[560px] ${
           selectedId ? "flex" : "hidden lg:flex"
         }`}
       >
@@ -954,7 +1138,7 @@ export function MessengerClient() {
           </div>
         ) : (
           <>
-            <header className="flex items-center gap-3 border-b border-black/5 p-4">
+            <header className="flex shrink-0 items-center gap-3 border-b border-black/5 p-4">
               <button
                 type="button"
                 onClick={() => {
@@ -985,7 +1169,7 @@ export function MessengerClient() {
               </button>
             </header>
 
-            <div className="flex-1 space-y-3 overflow-y-auto bg-paper/40 p-4">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-paper/40 p-4">
               {loadingMessages && messages.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted">
                   Loading messages...
@@ -997,18 +1181,87 @@ export function MessengerClient() {
               ) : (
                 messages.map((message) => {
                   const own = message.senderId !== recipient.id;
+                  const myReaction = message.reactions?.find(
+                    (reaction) => reaction.userId !== recipient.id,
+                  );
+                  const menuOpen = activeMessageMenuId === message.id;
+                  const canEdit =
+                    own &&
+                    message.type === "text" &&
+                    !message.attachments?.length &&
+                    !message.unsentAt &&
+                    Date.now() - new Date(message.createdAt).getTime() <= 15 * 60 * 1000;
+
+                  const quickReactions = [
+                    "\u2764\uFE0F",
+                    "\uD83D\uDE02",
+                    "\uD83D\uDE2E",
+                    "\uD83D\uDE22",
+                    "\uD83D\uDC4D",
+                  ];
+
+                  const allReactions = [
+                    ...quickReactions,
+                    "\uD83D\uDC4E",
+                    "\uD83D\uDE4F",
+                    "\uD83D\uDD25",
+                    "\uD83D\uDE21",
+                  ];
 
                   return (
                     <div
                       key={message.id}
                       className={`flex ${own ? "justify-end" : "justify-start"}`}
+                      onClick={(event) => {
+                        if (
+                          menuOpen &&
+                          !(event.target as HTMLElement).closest("[data-message-menu]")
+                        ) {
+                          setActiveMessageMenuId(null);
+                          setReactionPickerFor(null);
+                        }
+                      }}
                     >
                       <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${
+                        className={`relative max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${
                           own
                             ? "rounded-br-md bg-emerald-700 text-white"
                             : "rounded-bl-md border border-black/5 bg-white"
-                        }`}
+                        } ${menuOpen ? "ring-2 ring-emerald-500/60" : ""}`}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setActiveMessageMenuId(message.id);
+                          setReactionPickerFor(null);
+                        }}
+                        onTouchStart={() => {
+                          longPressTriggeredRef.current = false;
+                          if (longPressTimerRef.current) {
+                            window.clearTimeout(longPressTimerRef.current);
+                          }
+                          longPressTimerRef.current = window.setTimeout(() => {
+                            longPressTriggeredRef.current = true;
+                            setActiveMessageMenuId(message.id);
+                            setReactionPickerFor(null);
+                          }, 500);
+                        }}
+                        onTouchEnd={() => {
+                          if (longPressTimerRef.current) {
+                            window.clearTimeout(longPressTimerRef.current);
+                            longPressTimerRef.current = null;
+                          }
+                        }}
+                        onTouchMove={() => {
+                          if (longPressTimerRef.current) {
+                            window.clearTimeout(longPressTimerRef.current);
+                            longPressTimerRef.current = null;
+                          }
+                        }}
+                        onTouchCancel={() => {
+                          if (longPressTimerRef.current) {
+                            window.clearTimeout(longPressTimerRef.current);
+                            longPressTimerRef.current = null;
+                          }
+                        }}
                       >
                         {message.replyTo && (
                           <div
@@ -1023,17 +1276,19 @@ export function MessengerClient() {
                               : message.replyTo.content || "Message"}
                           </div>
                         )}
+
                         {message.unsentAt ? (
                           <p className="text-sm italic opacity-75">
                             Message unsent
                           </p>
                         ) : message.type === "image" ? (
-                          <p className="text-sm">📷 Photo attachment</p>
+                          <p className="text-sm">Photo attachment</p>
                         ) : (
                           <p className="whitespace-pre-wrap break-words text-sm">
                             {message.content}
                           </p>
                         )}
+
                         <div
                           className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${
                             own ? "text-white/70" : "text-muted"
@@ -1055,31 +1310,209 @@ export function MessengerClient() {
                             </span>
                           )}
                         </div>
-                        {!message.unsentAt && (
-                          <div className="mt-1 flex justify-end">
-                            <button
-                              type="button"
-                              onClick={() => setReplyingTo(message)}
-                              className={`rounded-md px-2 py-1 text-xs font-medium transition ${
-                                own
-                                  ? "text-white/80 hover:bg-white/10"
-                                  : "text-emerald-700 hover:bg-emerald-50"
-                              }`}
-                            >
-                              Reply
-                            </button>
-                          </div>
-                        )}
+
                         {message.reactions && message.reactions.length > 0 && (
-                          <div className="mt-1 flex gap-1">
+                          <div className="mt-2 flex flex-wrap gap-1">
                             {message.reactions.map((reaction) => (
                               <span
                                 key={reaction.id}
-                                className="rounded-full bg-black/5 px-2 py-0.5 text-xs"
+                                className={`rounded-full px-2 py-0.5 text-xs ${
+                                  reaction.userId !== recipient.id
+                                    ? "bg-emerald-100 ring-1 ring-emerald-500"
+                                    : "bg-black/5"
+                                }`}
                               >
                                 {reaction.emoji}
                               </span>
                             ))}
+                          </div>
+                        )}
+
+                        {menuOpen && (
+                          <div
+                            data-message-menu
+                            className={`absolute bottom-full z-30 mb-2 w-64 max-w-[85vw] rounded-2xl border border-black/10 bg-white p-3 text-gray-900 shadow-xl ${
+                              own ? "right-0" : "left-0"
+                            }`}
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            {!message.unsentAt && (
+                              <>
+                                <div className="flex flex-wrap items-center gap-1 border-b border-black/5 pb-3">
+                                  {quickReactions.map((emoji) => (
+                                    <button
+                                      key={emoji}
+                                      type="button"
+                                      disabled={reactingTo === message.id}
+                                      onClick={() => handleReaction(message, emoji)}
+                                      aria-label={`React ${emoji}`}
+                                      aria-pressed={myReaction?.emoji === emoji}
+                                      className={`rounded-full px-2 py-1 text-lg hover:bg-paper disabled:opacity-50 ${
+                                        myReaction?.emoji === emoji
+                                          ? "bg-emerald-100 ring-1 ring-emerald-500"
+                                          : ""
+                                      }`}
+                                    >
+                                      {emoji}
+                                    </button>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setReactionPickerFor((current) =>
+                                        current === message.id ? null : message.id,
+                                      )
+                                    }
+                                    aria-label="More reactions"
+                                    aria-expanded={reactionPickerFor === message.id}
+                                    className="rounded-full bg-paper px-3 py-1 text-sm font-semibold hover:bg-black/10"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+
+                                {reactionPickerFor === message.id && (
+                                  <div className="flex flex-wrap gap-1 border-b border-black/5 py-2">
+                                    {allReactions.map((emoji) => (
+                                      <button
+                                        key={emoji}
+                                        type="button"
+                                        disabled={reactingTo === message.id}
+                                        onClick={() => handleReaction(message, emoji)}
+                                        aria-label={`React ${emoji}`}
+                                        aria-pressed={myReaction?.emoji === emoji}
+                                        className={`rounded-lg px-2 py-1 text-lg hover:bg-paper disabled:opacity-50 ${
+                                          myReaction?.emoji === emoji
+                                            ? "bg-emerald-100 ring-1 ring-emerald-500"
+                                            : ""
+                                        }`}
+                                      >
+                                        {emoji}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </>
+                            )}
+
+                            <div className="mt-2 grid gap-1">
+                              {!message.unsentAt && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMessageAction(message, "reply")}
+                                    className="rounded-lg px-3 py-2 text-left text-sm hover:bg-paper"
+                                  >
+                                    Reply
+                                  </button>
+                                  {message.content && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleMessageAction(message, "copy")}
+                                      className="rounded-lg px-3 py-2 text-left text-sm hover:bg-paper"
+                                    >
+                                      Copy
+                                    </button>
+                                  )}
+                                  {canEdit && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleMessageAction(message, "edit")}
+                                      className="rounded-lg px-3 py-2 text-left text-sm hover:bg-paper"
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
+                                  {canEdit && (
+                                    <button
+                                      type="button"
+                                      disabled={messageActionLoading === message.id}
+                                      onClick={() => handleMessageAction(message, "unsend")}
+                                      className="rounded-lg px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                    >
+                                      Unsend for everyone
+                                    </button>
+                                  )}
+                                  {!own && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReportingMessageId(message.id);
+                                        setReportReason("spam");
+                                        setReportDetails("");
+                                      }}
+                                      className="rounded-lg px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50"
+                                    >
+                                      Report message
+                                    </button>
+                                  )}
+                                </>
+                              )}
+
+                              {!message.unsentAt && (
+                                <button
+                                  type="button"
+                                  disabled={messageActionLoading === message.id}
+                                  onClick={() => handleMessageAction(message, "delete")}
+                                  className="rounded-lg px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  Delete for me
+                                </button>
+                              )}
+
+                              {reportingMessageId === message.id && (
+                                <form
+                                  onSubmit={(event) => {
+                                    event.preventDefault();
+                                    submitMessageReport(message);
+                                  }}
+                                  className="mt-2 grid gap-2 border-t border-black/5 pt-3"
+                                >
+                                  <label className="text-xs font-semibold">
+                                    Report reason
+                                  </label>
+                                  <select
+                                    value={reportReason}
+                                    onChange={(event) => setReportReason(event.target.value)}
+                                    className="w-full rounded-lg border border-black/10 bg-white px-2 py-2 text-sm"
+                                  >
+                                    <option value="spam">Spam</option>
+                                    <option value="harassment">Harassment</option>
+                                    <option value="hate_speech">Hate speech</option>
+                                    <option value="violence">Violence</option>
+                                    <option value="sexual_content">Sexual content</option>
+                                    <option value="scam">Scam</option>
+                                    <option value="other">Other</option>
+                                  </select>
+                                  <textarea
+                                    value={reportDetails}
+                                    onChange={(event) => setReportDetails(event.target.value)}
+                                    maxLength={2000}
+                                    rows={2}
+                                    placeholder="Additional details (optional)"
+                                    className="w-full resize-y rounded-lg border border-black/10 bg-white px-2 py-2 text-sm"
+                                  />
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="submit"
+                                      disabled={messageActionLoading === message.id}
+                                      className="flex-1 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                                    >
+                                      {messageActionLoading === message.id ? "Submitting..." : "Submit report"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setReportingMessageId(null)}
+                                      className="rounded-lg px-3 py-2 text-xs hover:bg-paper"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </form>
+                              )}
+                            </div>
+
+
                           </div>
                         )}
                       </div>
@@ -1091,10 +1524,28 @@ export function MessengerClient() {
             </div>
 
             <form
-              onSubmit={sendMessage}
-              className="flex flex-wrap items-end gap-2 border-t border-black/5 p-3 sm:p-4"
+              onSubmit={editingMessageId ? saveEditedMessage : sendMessage}
+              className="flex shrink-0 flex-wrap items-end gap-2 border-t border-black/5 p-3 sm:p-4"
             >
-              {replyingTo && (
+              {editingMessageId && (
+                <div className="flex basis-full items-center justify-between gap-3 rounded-lg border-l-2 border-amber-500 bg-paper px-3 py-2">
+                  <p className="text-xs font-semibold text-amber-700">
+                    Editing your message
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingMessageId(null);
+                      setEditDraft("");
+                      setDraft("");
+                    }}
+                    className="rounded-md px-2 py-1 text-xs font-semibold text-muted hover:bg-black/5"
+                  >
+                    Cancel edit
+                  </button>
+                </div>
+              )}
+              {replyingTo && !editingMessageId && (
                 <div className="flex basis-full items-start justify-between gap-3 rounded-lg border-l-2 border-emerald-600 bg-paper px-3 py-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-emerald-700">
@@ -1117,8 +1568,12 @@ export function MessengerClient() {
                 </div>
               )}
               <textarea
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
+                value={editingMessageId ? editDraft : draft}
+                onChange={(event) =>
+                  editingMessageId
+                    ? setEditDraft(event.target.value)
+                    : setDraft(event.target.value)
+                }
                 onKeyDown={(event) => {
                   if (
                     event.key === "Enter" &&
@@ -1129,19 +1584,28 @@ export function MessengerClient() {
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}
-
-                placeholder="Write a message..."
-                aria-label="Write a message"
+                placeholder={editingMessageId ? "Edit your message..." : "Write a message..."}
+                aria-label={editingMessageId ? "Edit your message" : "Write a message"}
                 rows={1}
                 maxLength={5000}
                 className="max-h-32 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-black/10 bg-paper px-4 py-3 text-sm outline-none focus:border-emerald-600"
               />
               <button
                 type="submit"
-                disabled={!draft.trim() || sending}
+                disabled={
+                  editingMessageId
+                    ? !editDraft.trim() || messageActionLoading === editingMessageId
+                    : !draft.trim() || sending
+                }
                 className="min-h-11 shrink-0 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {sending ? "Sending..." : "Send"}
+                {editingMessageId
+                  ? messageActionLoading === editingMessageId
+                    ? "Saving..."
+                    : "Save changes"
+                  : sending
+                    ? "Sending..."
+                    : "Send"}
               </button>
             </form>
           </>
