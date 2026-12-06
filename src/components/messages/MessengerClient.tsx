@@ -15,6 +15,29 @@ type SearchUser = Participant & {
   messagePrivacy: string;
 };
 
+type MessageRequestItem = {
+  id: string;
+  conversationId: string;
+  createdAt: string;
+  sender?: Participant;
+  recipient?: Participant;
+  conversation: {
+    id: string;
+    messages: { id: string; content: string | null; createdAt: string }[];
+  };
+};
+
+type MessageRequests = {
+  incoming: MessageRequestItem[];
+  outgoing: MessageRequestItem[];
+};
+
+type BlockedUser = {
+  id: string;
+  createdAt: string;
+  blocked: Participant;
+};
+
 type MessagePreview = {
   id: string;
   content: string | null;
@@ -110,8 +133,19 @@ export function MessengerClient() {
   const [searchingUsers, setSearchingUsers] = useState(false);
   const [selectedSearchUser, setSelectedSearchUser] = useState<SearchUser | null>(null);
   const [requestDraft, setRequestDraft] = useState("");
+  const [messageRequests, setMessageRequests] = useState<MessageRequests>({
+    incoming: [],
+    outgoing: [],
+  });
+  const [showRequests, setShowRequests] = useState(false);
+  const [requestTab, setRequestTab] = useState<"incoming" | "outgoing">("incoming");
+  const [respondingToRequest, setRespondingToRequest] = useState("");
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
+  const [showBlockedUsers, setShowBlockedUsers] = useState(false);
+  const [blockingUser, setBlockingUser] = useState(false);
   const [startingConversation, setStartingConversation] = useState(false);
   const [draft, setDraft] = useState("");
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [loadingInbox, setLoadingInbox] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
@@ -160,6 +194,35 @@ export function MessengerClient() {
       setError("Could not load conversations. Check your connection.");
     } finally {
       setLoadingInbox(false);
+    }
+  }, []);
+
+  const loadRequests = useCallback(async () => {
+    try {
+      const response = await fetch("/api/messages/requests", {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      setMessageRequests({
+        incoming: data.incoming ?? [],
+        outgoing: data.outgoing ?? [],
+      });
+    } catch {
+      setError("Could not load message requests.");
+    }
+  }, []);
+
+  const loadBlockedUsers = useCallback(async () => {
+    try {
+      const response = await fetch("/api/messages/blocks", {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      setBlockedUsers(data.blocks ?? []);
+    } catch {
+      setError("Could not load blocked users.");
     }
   }, []);
 
@@ -228,6 +291,16 @@ export function MessengerClient() {
   }, [search, loadConversations]);
 
   useEffect(() => {
+    loadRequests();
+    const timer = window.setInterval(loadRequests, 15000);
+    return () => window.clearInterval(timer);
+  }, [loadRequests]);
+
+  useEffect(() => {
+    loadBlockedUsers();
+  }, [loadBlockedUsers]);
+
+  useEffect(() => {
     if (!selectedId) {
       setMessages([]);
       return;
@@ -263,7 +336,7 @@ export function MessengerClient() {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content }),
+          body: JSON.stringify({ content, ...(replyingTo ? { replyToId: replyingTo.id } : {}) }),
         },
       );
 
@@ -401,6 +474,109 @@ export function MessengerClient() {
     }
   }
 
+  async function respondToRequest(requestId: string, action: "accept" | "decline") {
+    if (respondingToRequest) return;
+
+    setRespondingToRequest(requestId);
+    setError("");
+
+    try {
+      const response = await fetch("/api/messages/requests", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId, action }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Could not update message request.");
+        return;
+      }
+
+      await loadRequests();
+
+      if (action === "accept" && data.request?.conversationId) {
+        await loadConversations(search);
+        setSelectedId(data.request.conversationId);
+        selectedIdRef.current = data.request.conversationId;
+        setShowRequests(false);
+      }
+    } catch {
+      setError("Could not update message request. Please try again.");
+    } finally {
+      setRespondingToRequest("");
+    }
+  }
+
+  async function blockUser(person: Participant) {
+    if (blockingUser) return;
+    const confirmed = window.confirm(
+      `Block ${person.name}? They will not be able to message you, and you will not be able to message them.`
+    );
+    if (!confirmed) return;
+
+    setBlockingUser(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/messages/blocks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: person.id }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Could not block this user.");
+        return;
+      }
+
+      setSelectedId("");
+      selectedIdRef.current = "";
+      setMessages([]);
+      await Promise.all([
+        loadBlockedUsers(),
+        loadConversations(search),
+        loadRequests(),
+      ]);
+      setError(`${person.name} has been blocked.`);
+    } catch {
+      setError("Could not block this user. Please try again.");
+    } finally {
+      setBlockingUser(false);
+    }
+  }
+
+  async function unblockUser(person: Participant) {
+    if (blockingUser) return;
+    const confirmed = window.confirm(`Unblock ${person.name}?`);
+    if (!confirmed) return;
+
+    setBlockingUser(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/messages/blocks", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: person.id }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Could not unblock this user.");
+        return;
+      }
+
+      await Promise.all([loadBlockedUsers(), loadConversations(search)]);
+      setError(`${person.name} has been unblocked.`);
+    } catch {
+      setError("Could not unblock this user. Please try again.");
+    } finally {
+      setBlockingUser(false);
+    }
+  }
+
   return (
     <section className="grid min-w-0 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside
@@ -438,6 +614,174 @@ export function MessengerClient() {
           >
             + New Message
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowRequests((current) => !current);
+              setShowNewMessage(false);
+            }}
+            className="mt-2 flex w-full items-center justify-between rounded-xl border border-black/10 px-4 py-3 text-sm font-semibold transition hover:bg-paper"
+          >
+            <span>Message Requests</span>
+            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs text-emerald-800">
+              {messageRequests.incoming.length}
+            </span>
+          </button>
+
+          {showRequests && (
+            <div className="mt-3 rounded-xl border border-black/10 bg-paper p-3">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRequestTab("incoming")}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                    requestTab === "incoming"
+                      ? "bg-emerald-700 text-white"
+                      : "bg-white text-muted"
+                  }`}
+                >
+                  Incoming ({messageRequests.incoming.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRequestTab("outgoing")}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                    requestTab === "outgoing"
+                      ? "bg-emerald-700 text-white"
+                      : "bg-white text-muted"
+                  }`}
+                >
+                  Sent ({messageRequests.outgoing.length})
+                </button>
+              </div>
+
+              <div className="mt-2 max-h-72 space-y-2 overflow-y-auto">
+                {(requestTab === "incoming"
+                  ? messageRequests.incoming
+                  : messageRequests.outgoing
+                ).length === 0 ? (
+                  <p className="p-4 text-center text-sm text-muted">
+                    {requestTab === "incoming"
+                      ? "No incoming message requests."
+                      : "No pending sent requests."}
+                  </p>
+                ) : (
+                  (requestTab === "incoming"
+                    ? messageRequests.incoming
+                    : messageRequests.outgoing
+                  ).map((item) => {
+                    const person =
+                      requestTab === "incoming" ? item.sender : item.recipient;
+                    if (!person) return null;
+                    const firstMessage = item.conversation.messages[0];
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-black/5 bg-white p-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Avatar user={person} size="h-10 w-10" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">
+                              {person.name}
+                            </p>
+                            <p className="truncate text-xs text-muted">
+                              @{person.username || "user"} · {formatTime(item.createdAt)}
+                            </p>
+                          </div>
+                        </div>
+                        {firstMessage?.content && (
+                          <p className="mt-2 break-words rounded-lg bg-paper p-2 text-sm">
+                            {firstMessage.content}
+                          </p>
+                        )}
+                        {requestTab === "incoming" ? (
+                          <div className="mt-3 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => respondToRequest(item.id, "accept")}
+                              disabled={!!respondingToRequest}
+                              className="flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                            >
+                              {respondingToRequest === item.id ? "Please wait..." : "Accept"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => respondToRequest(item.id, "decline")}
+                              disabled={!!respondingToRequest}
+                              className="flex-1 rounded-lg border border-black/10 px-3 py-2 text-xs font-semibold text-muted disabled:opacity-50"
+                            >
+                              Decline
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="mt-2 text-xs font-medium text-amber-700">
+                            Pending response
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowBlockedUsers((current) => !current);
+              setShowRequests(false);
+              setShowNewMessage(false);
+            }}
+            className="mt-2 flex w-full items-center justify-between rounded-xl border border-black/10 px-4 py-3 text-sm font-semibold transition hover:bg-paper"
+          >
+            <span>Blocked Users</span>
+            <span className="rounded-full bg-paper px-2.5 py-1 text-xs text-muted">
+              {blockedUsers.length}
+            </span>
+          </button>
+
+          {showBlockedUsers && (
+            <div className="mt-3 rounded-xl border border-black/10 bg-paper p-3">
+              <div className="max-h-72 space-y-2 overflow-y-auto">
+                {blockedUsers.length === 0 ? (
+                  <p className="p-4 text-center text-sm text-muted">
+                    You have not blocked anyone.
+                  </p>
+                ) : (
+                  blockedUsers.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-3 rounded-xl border border-black/5 bg-white p-3"
+                    >
+                      <Avatar user={item.blocked} size="h-10 w-10" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {item.blocked.name}
+                        </p>
+                        {item.blocked.username && (
+                          <p className="truncate text-xs text-muted">
+                            @{item.blocked.username}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => unblockUser(item.blocked)}
+                        disabled={blockingUser}
+                        className="rounded-lg border border-black/10 px-3 py-2 text-xs font-semibold text-leaf disabled:opacity-50"
+                      >
+                        Unblock
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
 
           {showNewMessage && (
             <div className="mt-3 rounded-xl border border-black/10 bg-paper p-3">
@@ -631,6 +975,14 @@ export function MessengerClient() {
                   </p>
                 )}
               </div>
+              <button
+                type="button"
+                onClick={() => blockUser(recipient)}
+                disabled={blockingUser}
+                className="ml-auto rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+              >
+                {blockingUser ? "Please wait..." : "Block"}
+              </button>
             </header>
 
             <div className="flex-1 space-y-3 overflow-y-auto bg-paper/40 p-4">
@@ -703,6 +1055,21 @@ export function MessengerClient() {
                             </span>
                           )}
                         </div>
+                        {!message.unsentAt && (
+                          <div className="mt-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => setReplyingTo(message)}
+                              className={`rounded-md px-2 py-1 text-xs font-medium transition ${
+                                own
+                                  ? "text-white/80 hover:bg-white/10"
+                                  : "text-emerald-700 hover:bg-emerald-50"
+                              }`}
+                            >
+                              Reply
+                            </button>
+                          </div>
+                        )}
                         {message.reactions && message.reactions.length > 0 && (
                           <div className="mt-1 flex gap-1">
                             {message.reactions.map((reaction) => (
@@ -725,8 +1092,30 @@ export function MessengerClient() {
 
             <form
               onSubmit={sendMessage}
-              className="flex items-end gap-2 border-t border-black/5 p-3 sm:p-4"
+              className="flex flex-wrap items-end gap-2 border-t border-black/5 p-3 sm:p-4"
             >
+              {replyingTo && (
+                <div className="flex basis-full items-start justify-between gap-3 rounded-lg border-l-2 border-emerald-600 bg-paper px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-emerald-700">
+                      Replying to {replyingTo.sender.name}
+                    </p>
+                    <p className="truncate text-xs text-muted">
+                      {replyingTo.unsentAt
+                        ? "Original message unavailable"
+                        : replyingTo.content || "Message"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReplyingTo(null)}
+                    className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-muted hover:bg-black/5"
+                    aria-label="Cancel reply"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
               <textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -740,6 +1129,7 @@ export function MessengerClient() {
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}
+
                 placeholder="Write a message..."
                 aria-label="Write a message"
                 rows={1}
