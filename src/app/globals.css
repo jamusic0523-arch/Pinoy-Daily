@@ -1121,20 +1121,10 @@ body {
   color: #064e3b !important;
 }
 /* MOBILE HOME FULL-BLEED HEADER */
-/* MOBILE HOME FULL-BLEED HEADER */
 @media (max-width: 767px) {
-  .pd-mobile-dashboard {
+  .pd-mobile-dashboard > section:first-child {
     margin-left: -14px;
     margin-right: -14px;
-  }
-
-  .pd-mobile-dashboard > section:first-child {
     border-radius: 0;
-  }
-
-  .pd-mobile-dashboard > section:not(:first-child),
-  .pd-mobile-dashboard > div {
-    margin-left: 0;
-    margin-right: 0;
   }
 }
