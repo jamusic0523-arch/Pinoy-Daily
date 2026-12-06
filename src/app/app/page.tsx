@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import MobileDashboard from "@/components/dashboard/MobileDashboard";
 import { currentMonth, peso, todayKey } from "@/lib/money";
 
 type Todo = {
@@ -213,8 +214,25 @@ export default function Page() {
   ];
 
   return (
-    <div className="space-y-7 pb-8">
-      <section className="relative overflow-hidden rounded-[2rem] bg-[#104d3d] p-6 text-white shadow-lg sm:p-9">
+    <>
+      <MobileDashboard
+        name={name}
+        greeting={greeting}
+        dateLabel={dateLabel}
+        budget={budget}
+        spent={spent}
+        remaining={remaining}
+        budgetPercent={budgetPercent}
+        todos={todos}
+        habits={habits}
+        streak={streak}
+        loading={loading}
+        today={today}
+        shortcuts={shortcuts}
+        peso={peso}
+      />
+      <div className="hidden space-y-5 pb-8 sm:space-y-7 lg:block">
+      <section className="relative overflow-hidden rounded-[1.5rem] bg-[#104d3d] p-5 text-white shadow-lg sm:rounded-[2rem] sm:p-9">
         <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-emerald-300/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 right-1/3 h-48 w-48 rounded-full bg-yellow-300/10 blur-3xl" />
 
@@ -223,7 +241,7 @@ export default function Page() {
             {dateLabel || "Your daily companion"}
           </p>
 
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl">
             {greeting}, {name}.
           </h1>
 
@@ -304,10 +322,10 @@ export default function Page() {
           <span className="text-xs text-muted">This month</span>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Link
             href="/app/budget"
-            className="card block p-5 transition hover:-translate-y-1"
+            className="card block p-4 transition hover:-translate-y-1 sm:p-5"
           >
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">Monthly budget</span>
@@ -342,7 +360,7 @@ export default function Page() {
 
           <Link
             href="/app/habits"
-            className="card block p-5 transition hover:-translate-y-1"
+            className="card block p-4 transition hover:-translate-y-1 sm:p-5"
           >
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">Open tasks</span>
@@ -368,7 +386,7 @@ export default function Page() {
 
           <Link
             href="/app/habits"
-            className="card block p-5 transition hover:-translate-y-1 sm:col-span-2 xl:col-span-1"
+            className="card block p-4 transition hover:-translate-y-1 sm:col-span-2 sm:p-5 xl:col-span-1"
           >
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">Habits today</span>
@@ -403,8 +421,8 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="card p-5 sm:p-6">
+      <section className="grid gap-4 sm:gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="card p-4 sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold">Your tasks</h2>
@@ -455,7 +473,7 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="card p-5 sm:p-6">
+        <div className="card p-4 sm:p-6">
           <h2 className="text-xl font-semibold">Daily habits</h2>
           <p className="mt-1 text-sm text-muted">
             Small routines, steady progress.
@@ -539,6 +557,7 @@ export default function Page() {
         </div>
       </section>
     </div>
+    </>
   );
 }
 
