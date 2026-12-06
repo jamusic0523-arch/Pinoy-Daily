@@ -1223,7 +1223,7 @@ export function MessengerClient() {
                       }}
                     >
                       <div
-                        className={`relative max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${
+                        className={`relative select-none [-webkit-touch-callout:none] max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${
                           own
                             ? "rounded-br-md bg-emerald-700 text-white"
                             : "rounded-bl-md border border-black/5 bg-white"
