@@ -27,7 +27,22 @@ model User {
   businessEntries   BusinessEntry[]
   todos             Todo[]
   habits            Habit[]
-  pointEvents       PointEvent[]
+  pointEvents PointEvent[]
+  lastActiveAt           DateTime?
+  messagePrivacy         String               @default("everyone")
+  conversationsCreated   Conversation[]       @relation("ConversationCreator")
+  conversationMemberships ConversationMember[]
+  sentMessages           Message[]            @relation("MessageSender")
+  messageReads           MessageRead[]
+  messageDeliveries      MessageDelivery[]
+  messageReactions       MessageReaction[]
+  messageDeletions       MessageDeletion[]
+  messageRequestsSent    MessageRequest[]     @relation("MessageRequestSender")
+  messageRequestsReceived MessageRequest[]    @relation("MessageRequestRecipient")
+  messageBlocksSent      UserBlock[]          @relation("UserBlocker")
+  messageBlocksReceived  UserBlock[]          @relation("UserBlocked")
+  messageReportsFiled    MessageReport[]      @relation("MessageReportReporter")
+  messageReportsReceived MessageReport[]      @relation("MessageReportTarget")
 }
 
 model Expense {
@@ -100,4 +115,181 @@ model BusinessEntry {
   date   DateTime @default(now())
 
   @@index([userId, date])
+}
+
+model Conversation {
+  id          String              @id @default(cuid())
+  pairKey     String              @unique
+  createdById String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  lastMessageAt DateTime?
+
+  createdBy User                 @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  members   ConversationMember[]
+  messages  Message[]
+  request   MessageRequest?
+
+  @@index([lastMessageAt])
+  @@index([createdById])
+}
+
+model ConversationMember {
+  id             String   @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime @default(now())
+  lastReadAt     DateTime?
+  isPinned       Boolean  @default(false)
+  isMuted        Boolean  @default(false)
+  isArchived     Boolean  @default(false)
+  typingUntil    DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, isArchived, isPinned])
+}
+
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String?   @db.Text
+  type           String    @default("text")
+  replyToId      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  editedAt       DateTime?
+  unsentAt       DateTime?
+
+  conversation Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User               @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?           @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]          @relation("MessageReplies")
+  attachments  MessageAttachment[]
+  reads        MessageRead[]
+  deliveries   MessageDelivery[]
+  reactions    MessageReaction[]
+  deletions    MessageDeletion[]
+  reports      MessageReport[]
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+  @@index([replyToId])
+}
+
+model MessageAttachment {
+  id          String   @id @default(cuid())
+  messageId   String
+  blobPath    String   @unique
+  contentType String
+  byteSize    Int
+  createdAt   DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+}
+
+model MessageRead {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId, readAt])
+}
+
+model MessageDelivery {
+  id          String   @id @default(cuid())
+  messageId   String
+  userId      String
+  deliveredAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId, deliveredAt])
+}
+
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+}
+
+model MessageDeletion {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  deletedAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model MessageRequest {
+  id          String    @id @default(cuid())
+  conversationId String @unique
+  senderId    String
+  recipientId String
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  respondedAt DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient    User         @relation("MessageRequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, status, createdAt])
+  @@index([senderId, status])
+}
+
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("UserBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("UserBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model MessageReport {
+  id             String   @id @default(cuid())
+  reporterId     String
+  reportedUserId String
+  messageId      String?
+  reason         String
+  details        String?  @db.Text
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+
+  reporter     User     @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User     @relation("MessageReportTarget", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  message      Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([reportedUserId, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([messageId])
 }
