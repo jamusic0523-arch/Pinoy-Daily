@@ -85,6 +85,12 @@ export function AppShell({
   const pathname = usePathname();
   const [fireOn, setFireOn] = useState(true);
   const [streak, setStreak] = useState(1);
+  const [showIntro, setShowIntro] = useState(true);
+
+  useEffect(() => {
+    const introTimer = setTimeout(() => setShowIntro(false), 2300);
+    return () => clearTimeout(introTimer);
+  }, []);
 
   const [profileAvatar, setProfileAvatar] = useState<{
     avatar: string | null;
@@ -210,6 +216,20 @@ export function AppShell({
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-4 py-5">
+      {showIntro && (
+        <div className="pd-intro-overlay" role="status" aria-label="Loading Pinoy Daily">
+          <div className="pd-intro-content">
+            <div className="pd-intro-logo">PD</div>
+            <div className="pd-intro-name">Pinoy Daily</div>
+            <div className="pd-intro-tagline">Your everyday companion</div>
+            <div className="pd-intro-loader" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        </div>
+      )}
       <header className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div className="flex items-center gap-3">
           <Link href="/app" className="font-bold text-lg">Pinoy Daily</Link>
