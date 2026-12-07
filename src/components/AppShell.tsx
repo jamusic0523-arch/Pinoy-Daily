@@ -164,6 +164,38 @@ export function AppShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(true);
+  const [mobileKeyboardOpen, setMobileKeyboardOpen] = useState(false);
+
+  useEffect(() => {
+    const initialHeight = window.innerHeight;
+    const viewport = window.visualViewport;
+
+    function updateKeyboardState() {
+      const isMobile = window.matchMedia("(max-width: 767px)").matches;
+      const activeElement = document.activeElement;
+      const isTextInput =
+        activeElement instanceof HTMLInputElement ||
+        activeElement instanceof HTMLTextAreaElement ||
+        (activeElement instanceof HTMLElement && activeElement.isContentEditable);
+
+      const visibleHeight = viewport?.height ?? window.innerHeight;
+      const keyboardVisible = initialHeight - visibleHeight > 140;
+
+      setMobileKeyboardOpen(isMobile && isTextInput && keyboardVisible);
+    }
+
+    window.addEventListener("resize", updateKeyboardState);
+    window.addEventListener("focusin", updateKeyboardState);
+    window.addEventListener("focusout", updateKeyboardState);
+    viewport?.addEventListener("resize", updateKeyboardState);
+
+    return () => {
+      window.removeEventListener("resize", updateKeyboardState);
+      window.removeEventListener("focusin", updateKeyboardState);
+      window.removeEventListener("focusout", updateKeyboardState);
+      viewport?.removeEventListener("resize", updateKeyboardState);
+    };
+  }, []);
 
   useEffect(() => {
     const introTimer = setTimeout(() => setShowIntro(false), 2300);
@@ -460,7 +492,7 @@ export function AppShell({
 
       <main className="pd-main">{children}</main>
 
-      <nav className="pd-tabbar" aria-label="Primary navigation">
+      <nav className={`pd-tabbar${mobileKeyboardOpen ? " pd-tabbar-keyboard-open" : ""}`} aria-label="Primary navigation">
         {[links[0], links[1], links[2], links[3], links[5]].map((item) => {
           const active = isNavActive(pathname, item.href);
 

@@ -1064,6 +1064,10 @@ body {
   .pd-shell:has(.pd-mobile-drawer-layer) {
     padding-bottom: 0 !important;
   }
+
+  .pd-tabbar-keyboard-open {
+    display: none !important;
+  }
 }
 
 /* MOBILE FULL WIDTH AND EDGE FIX */
@@ -1122,5 +1126,20 @@ body {
     margin-left: -14px;
     margin-right: -14px;
     border-radius: 0;
+  }
+}
+@keyframes pd-message-reaction-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+.pd-message-reaction-pop {
+  animation: pd-message-reaction-pop 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-message-reaction-pop {
+    animation: none;
   }
 }

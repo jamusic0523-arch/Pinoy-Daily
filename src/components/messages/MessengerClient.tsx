@@ -11,6 +11,14 @@ type Participant = {
   lastActiveAt?: string | null;
 };
 
+function getMessengerPhotoUrl(user: Participant) {
+  if (!user.profilePhotoUrl) return null;
+  if (user.profilePhotoUrl.startsWith("/api/profile/photo/")) {
+    return user.profilePhotoUrl;
+  }
+  return `/api/profile/photo/${encodeURIComponent(user.id)}`;
+}
+
 type SearchUser = Participant & {
   messagePrivacy: string;
 };
@@ -95,7 +103,7 @@ function Avatar({
     >
       {user.profilePhotoUrl ? (
         <img
-          src={user.profilePhotoUrl}
+          src={getMessengerPhotoUrl(user) ?? ""}
           alt={user.name}
           className="h-full w-full object-cover"
         />
@@ -149,6 +157,7 @@ export function MessengerClient() {
   const [editDraft, setEditDraft] = useState("");
   const [reactionPickerFor, setReactionPickerFor] = useState<string | null>(null);
   const [reactingTo, setReactingTo] = useState<string | null>(null);
+  const [poppedMessageId, setPoppedMessageId] = useState<string | null>(null);
   const [activeMessageMenuId, setActiveMessageMenuId] = useState<string | null>(null);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
@@ -378,6 +387,8 @@ export function MessengerClient() {
     const removing = ownReaction?.emoji === emoji;
 
     setReactingTo(message.id);
+    setReactionPickerFor(null);
+    setActiveMessageMenuId(null);
     setError("");
 
     try {
@@ -401,7 +412,10 @@ export function MessengerClient() {
         return;
       }
 
-      setReactionPickerFor(null);
+      setPoppedMessageId(message.id);
+      window.setTimeout(() => {
+        setPoppedMessageId((current) => current === message.id ? null : current);
+      }, 260);
       await loadMessages(selectedId);
     } catch {
       setError("Could not update reaction. Check your connection.");
@@ -1227,7 +1241,7 @@ export function MessengerClient() {
                           own
                             ? "rounded-br-md bg-emerald-700 text-white"
                             : "rounded-bl-md border border-black/5 bg-white"
-                        } ${menuOpen ? "ring-2 ring-emerald-500/60" : ""}`}
+                        } ${menuOpen ? "ring-2 ring-emerald-500/60" : ""} ${poppedMessageId === message.id ? "pd-message-reaction-pop" : ""}`}
                         onContextMenu={(event) => {
                           event.preventDefault();
                           setActiveMessageMenuId(message.id);

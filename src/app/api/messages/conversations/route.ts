@@ -144,6 +144,7 @@ export async function POST(request: Request) {
       where: { pairKey },
       include: {
         members: {
+          where: { userId: recipient.id },
           include: {
             user: {
               select: participantSelect,
@@ -195,6 +196,7 @@ export async function POST(request: Request) {
       },
       include: {
         members: {
+          where: { userId: recipient.id },
           include: {
             user: {
               select: participantSelect,
