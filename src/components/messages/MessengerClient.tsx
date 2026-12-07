@@ -776,7 +776,7 @@ export function MessengerClient() {
   }
 
   return (
-    <section className="grid min-w-0 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <section className={`grid min-w-0 gap-4 lg:grid-cols-[320px_minmax(0,1fr)] ${selectedId ? "pd-messenger-fullscreen" : ""}`}>
       <aside
         className={`card min-w-0 overflow-hidden ${
           selectedId ? "hidden lg:block" : "block"
@@ -1138,7 +1138,7 @@ export function MessengerClient() {
       </aside>
 
       <section
-        className={`card flex h-[75dvh] min-h-[420px] max-h-[800px] min-w-0 flex-col overflow-hidden lg:min-h-[560px] ${
+        className={`card pd-messenger-chat-panel flex h-[75dvh] min-h-[420px] max-h-[800px] min-w-0 flex-col overflow-hidden lg:min-h-[560px] ${
           selectedId ? "flex" : "hidden lg:flex"
         }`}
       >

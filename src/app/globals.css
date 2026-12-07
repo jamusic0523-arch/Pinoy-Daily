@@ -1143,3 +1143,26 @@ body {
     animation: none;
   }
 }
+/* MESSENGER MOBILE FULL-SCREEN CONVERSATION */
+@media (max-width: 767px) {
+  .pd-messenger-fullscreen {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 60 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .pd-messenger-fullscreen > .pd-messenger-chat-panel {
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+  }
+}
