@@ -16,7 +16,8 @@ function getMessengerPhotoUrl(user: Participant) {
   if (user.profilePhotoUrl.startsWith("/api/profile/photo/")) {
     return user.profilePhotoUrl;
   }
-  return `/api/profile/photo/${encodeURIComponent(user.id)}`;
+  const photoVersion = user.profilePhotoUrl.split("/").pop() ?? user.profilePhotoUrl;
+  return `/api/profile/photo/${encodeURIComponent(user.id)}?v=${encodeURIComponent(photoVersion)}`;
 }
 
 type SearchUser = Participant & {

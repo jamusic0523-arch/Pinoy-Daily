@@ -90,7 +90,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      profilePhotoUrl: `/api/profile/photo/${user.id}?v=${Date.now()}`,
+      profilePhotoUrl: `/api/profile/photo/${user.id}?v=${encodeURIComponent(uploaded.pathname.split("/").pop() ?? uploaded.pathname)}`,
     });
   } catch (error) {
     if (uploadedPath) {

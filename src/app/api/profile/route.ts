@@ -22,6 +22,11 @@ function isOwnedPhoto(path: string | null, userId: string) {
   return !!path && path.startsWith(`profile-photos/${userId}/`);
 }
 
+function getProfilePhotoUrl(userId: string, photoPath: string | null) {
+  if (!photoPath) return null;
+  const version = photoPath.split("/").pop() ?? photoPath;
+  return `/api/profile/photo/${encodeURIComponent(userId)}?v=${encodeURIComponent(version)}`;
+}
 export async function GET() {
   try {
     const user = await getCurrentUser();
@@ -32,9 +37,7 @@ export async function GET() {
         name: user.name,
         username: user.username,
         avatar: user.avatar,
-        profilePhotoUrl: user.profilePhotoUrl
-          ? `/api/profile/photo/${user.id}`
-          : null,
+        profilePhotoUrl: getProfilePhotoUrl(user.id, user.profilePhotoUrl),
         profileVisibility: user.profileVisibility,
       },
     });
@@ -82,9 +85,7 @@ export async function PATCH(request: Request) {
       ok: true,
       profile: {
         ...updated,
-        profilePhotoUrl: updated.profilePhotoUrl
-          ? `/api/profile/photo/${user.id}`
-          : null,
+        profilePhotoUrl: getProfilePhotoUrl(user.id, updated.profilePhotoUrl),
       },
     });
   } catch (error) {
