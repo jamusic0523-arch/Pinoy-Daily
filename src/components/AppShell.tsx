@@ -374,9 +374,21 @@ export function AppShell({
             onClick={() => setMobileMenuOpen(true)}
             aria-label="More navigation options"
           >
-            <span />
-            <span />
-            <span />
+            <svg
+              className="pd-hamburger-icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+            >
+              <path
+                d="M4 6H20 M4 12H20 M4 18H20"
+                stroke="#FFFFFF"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
           <Link href="/app" className="pd-brand-link">Pinoy Daily</Link>
         </div>
