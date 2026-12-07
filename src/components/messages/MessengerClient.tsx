@@ -171,8 +171,10 @@ export function MessengerClient() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [recipientTyping, setRecipientTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const selectedIdRef = useRef("");
+  const lastTypingSentAtRef = useRef(0);
 
   const selectedConversation =
     conversations.find((item) => item.id === selectedId) ?? null;
@@ -339,8 +341,49 @@ export function MessengerClient() {
   }, [selectedId, loadMessages]);
 
   useEffect(() => {
+    lastTypingSentAtRef.current = 0;
+    setRecipientTyping(false);
+
+    if (!selectedId) return;
+
+    let active = true;
+
+    async function checkTyping() {
+      try {
+        const response = await fetch(
+          `/api/messages/conversations/${selectedId}/typing`,
+          { cache: "no-store" },
+        );
+
+        if (!response.ok) {
+          if (active) setRecipientTyping(false);
+          return;
+        }
+
+        const data = await response.json();
+
+        if (active) {
+          setRecipientTyping(Boolean(data.isTyping));
+        }
+      } catch {
+        if (active) setRecipientTyping(false);
+      }
+    }
+
+    void checkTyping();
+
+    const timer = window.setInterval(() => {
+      void checkTyping();
+    }, 1500);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [selectedId]);
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, recipientTyping]);
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
@@ -1535,7 +1578,15 @@ export function MessengerClient() {
                   );
                 })
               )}
-              <div ref={bottomRef} />
+              {recipientTyping && recipient && (
+                <div
+                  className="flex items-center gap-2 px-1 py-1 text-xs text-muted"
+                  aria-live="polite"
+                >
+                  <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse" />
+                  <span>{recipient.name} is typing...</span>
+                </div>
+              )}              <div ref={bottomRef} />
             </div>
 
             <form
@@ -1584,11 +1635,29 @@ export function MessengerClient() {
               )}
               <textarea
                 value={editingMessageId ? editDraft : draft}
-                onChange={(event) =>
-                  editingMessageId
-                    ? setEditDraft(event.target.value)
-                    : setDraft(event.target.value)
-                }
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+
+                  if (editingMessageId) {
+                    setEditDraft(nextValue);
+                    return;
+                  }
+
+                  setDraft(nextValue);
+
+                  if (nextValue.trim() && selectedId) {
+                    const now = Date.now();
+
+                    if (now - lastTypingSentAtRef.current >= 2000) {
+                      lastTypingSentAtRef.current = now;
+
+                      void fetch(
+                        `/api/messages/conversations/${selectedId}/typing`,
+                        { method: "POST" },
+                      ).catch(() => null);
+                    }
+                  }
+                }}
                 onKeyDown={(event) => {
                   if (
                     event.key === "Enter" &&

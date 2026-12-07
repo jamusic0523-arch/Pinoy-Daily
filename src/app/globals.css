@@ -1166,3 +1166,23 @@ body {
     border-radius: 0 !important;
   }
 }
+/* MOBILE MESSENGER: HIDE APP CHROME DURING FULLSCREEN CHAT */
+@media (max-width: 767px) {
+  .pd-shell:has(.pd-messenger-fullscreen) > .pd-topbar,
+  .pd-shell:has(.pd-messenger-fullscreen) > .pd-tabbar {
+    display: none !important;
+  }
+
+  .pd-shell:has(.pd-messenger-fullscreen) {
+    padding-bottom: 0 !important;
+  }
+
+  .pd-shell:has(.pd-messenger-fullscreen) > .pd-main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .pd-messenger-fullscreen {
+    z-index: 1000 !important;
+  }
+}
