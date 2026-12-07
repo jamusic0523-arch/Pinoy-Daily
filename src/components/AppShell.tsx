@@ -372,7 +372,7 @@ export function AppShell({
             type="button"
             className="pd-mobile-menu-button"
             onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation menu"
+            aria-label="More navigation options"
           >
             <span />
             <span />
@@ -508,14 +508,6 @@ export function AppShell({
             </Link>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          aria-label="More navigation options"
-        >
-          <span className="pd-tabbar-more-icon">•••</span>
-          <span>More</span>
-        </button>
       </nav>
     </div>
   );
