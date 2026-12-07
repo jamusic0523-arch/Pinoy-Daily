@@ -173,6 +173,8 @@ export function MessengerClient() {
   const [error, setError] = useState("");
   const [recipientTyping, setRecipientTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
   const selectedIdRef = useRef("");
   const lastTypingSentAtRef = useRef(0);
 
@@ -324,6 +326,7 @@ export function MessengerClient() {
   }, [loadBlockedUsers]);
 
   useEffect(() => {
+    shouldAutoScrollRef.current = true;
     if (!selectedId) {
       setMessages([]);
       return;
@@ -382,7 +385,15 @@ export function MessengerClient() {
     };
   }, [selectedId]);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!shouldAutoScrollRef.current) return;
+
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: "smooth",
+    });
   }, [messages, recipientTyping]);
 
   async function sendMessage(event: FormEvent) {
@@ -411,6 +422,7 @@ export function MessengerClient() {
         return;
       }
 
+      shouldAutoScrollRef.current = true;
       setMessages((current) => [...current, data.message]);
       setDraft("");
       setReplyingTo(null);
@@ -1227,7 +1239,15 @@ export function MessengerClient() {
               </button>
             </header>
 
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-paper/40 p-4">
+            <div
+              ref={messagesContainerRef}
+              onScroll={(event) => {
+                const container = event.currentTarget;
+                shouldAutoScrollRef.current =
+                  container.scrollHeight - container.scrollTop - container.clientHeight <= 80;
+              }}
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-paper/40 p-4"
+            >
               {loadingMessages && messages.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted">
                   Loading messages...
