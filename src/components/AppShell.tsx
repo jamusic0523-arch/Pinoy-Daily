@@ -493,7 +493,7 @@ export function AppShell({
       <main className="pd-main">{children}</main>
 
       <nav className={`pd-tabbar${mobileKeyboardOpen ? " pd-tabbar-keyboard-open" : ""}`} aria-label="Primary navigation">
-        {[links[0], links[1], links[2], links[3], links[5]].map((item) => {
+        {[links[0], links[1]].map((item) => {
           const active = isNavActive(pathname, item.href);
 
           return (
