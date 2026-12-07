@@ -1186,3 +1186,33 @@ body {
     z-index: 1000 !important;
   }
 }
+/* VISIBLE MOBILE HAMBURGER ICON FIX */
+@media (max-width: 767px) {
+  .pd-topbar-brand .pd-mobile-menu-button {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    background: var(--surface-soft) !important;
+  }
+
+  .pd-topbar-brand .pd-mobile-menu-button span {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 0 2px !important;
+    width: 20px !important;
+    min-width: 20px !important;
+    height: 2px !important;
+    min-height: 2px !important;
+    border-radius: 999px !important;
+    background-color: var(--text) !important;
+  }
+}
