@@ -8,41 +8,47 @@ datasource db {
 }
 
 model User {
-  id                String          @id @default(cuid())
-  name              String
-  email             String          @unique
-  passwordHash      String
-  points            Int             @default(0)
-  lastLoginAt       DateTime?
-  streak            Int             @default(1)
-  streakLastOpen    String?
-  profileVisibility String          @default("private")
-  username          String?         @unique
-  avatar            String?
-  profilePhotoUrl   String?
-  createdAt         DateTime        @default(now())
-  totalMoney        Float           @default(0)
-  expenses          Expense[]
-  budgets           Budget[]
-  businessEntries   BusinessEntry[]
-  todos             Todo[]
-  habits            Habit[]
-  pointEvents PointEvent[]
-  lastActiveAt           DateTime?
-  messagePrivacy         String               @default("everyone")
-  conversationsCreated   Conversation[]       @relation("ConversationCreator")
-  conversationMemberships ConversationMember[]
-  sentMessages           Message[]            @relation("MessageSender")
-  messageReads           MessageRead[]
-  messageDeliveries      MessageDelivery[]
-  messageReactions       MessageReaction[]
-  messageDeletions       MessageDeletion[]
-  messageRequestsSent    MessageRequest[]     @relation("MessageRequestSender")
-  messageRequestsReceived MessageRequest[]    @relation("MessageRequestRecipient")
-  messageBlocksSent      UserBlock[]          @relation("UserBlocker")
-  messageBlocksReceived  UserBlock[]          @relation("UserBlocked")
-  messageReportsFiled    MessageReport[]      @relation("MessageReportReporter")
-  messageReportsReceived MessageReport[]      @relation("MessageReportTarget")
+  id                       String                  @id @default(cuid())
+  name                     String
+  email                    String                  @unique
+  passwordHash             String
+  points                   Int                     @default(0)
+  lastLoginAt              DateTime?
+  streak                   Int                     @default(1)
+  streakLastOpen           String?
+  profileVisibility        String                  @default("private")
+  username                 String?                 @unique
+  avatar                   String?
+  profilePhotoUrl          String?
+  createdAt                DateTime                @default(now())
+  totalMoney               Float                   @default(0)
+  expenses                 Expense[]
+  budgets                  Budget[]
+  businessEntries          BusinessEntry[]
+  todos                    Todo[]
+  habits                   Habit[]
+  pointEvents              PointEvent[]
+  lastActiveAt             DateTime?
+  messagePrivacy           String                  @default("everyone")
+  conversationsCreated     Conversation[]          @relation("ConversationCreator")
+  conversationMemberships  ConversationMember[]
+  sentMessages             Message[]               @relation("MessageSender")
+  messageReads             MessageRead[]
+  messageDeliveries        MessageDelivery[]
+  messageReactions         MessageReaction[]
+  messageDeletions         MessageDeletion[]
+  messageRequestsSent      MessageRequest[]        @relation("MessageRequestSender")
+  messageRequestsReceived  MessageRequest[]        @relation("MessageRequestRecipient")
+  messageBlocksSent        UserBlock[]             @relation("UserBlocker")
+  messageBlocksReceived    UserBlock[]             @relation("UserBlocked")
+  messageReportsFiled      MessageReport[]         @relation("MessageReportReporter")
+  messageReportsReceived   MessageReport[]         @relation("MessageReportTarget")
+  communityPosts           CommunityPost[]         @relation("CommunityPostAuthor")
+  communityComments        CommunityComment[]      @relation("CommunityCommentAuthor")
+  communityPostReactions   CommunityPostReaction[] @relation("CommunityPostReactionUser")
+  communityFollowsSent     CommunityFollow[]       @relation("CommunityFollowFollower")
+  communityFollowsReceived CommunityFollow[]       @relation("CommunityFollowFollowing")
+  communityReportsFiled    CommunityPostReport[]   @relation("CommunityPostReportReporter")
 }
 
 model Expense {
@@ -118,11 +124,11 @@ model BusinessEntry {
 }
 
 model Conversation {
-  id          String              @id @default(cuid())
-  pairKey     String              @unique
-  createdById String
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  id            String    @id @default(cuid())
+  pairKey       String    @unique
+  createdById   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   lastMessageAt DateTime?
 
   createdBy User                 @relation("ConversationCreator", fields: [createdById], references: [id], onDelete: Cascade)
@@ -135,14 +141,14 @@ model Conversation {
 }
 
 model ConversationMember {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   conversationId String
   userId         String
-  joinedAt       DateTime @default(now())
+  joinedAt       DateTime  @default(now())
   lastReadAt     DateTime?
-  isPinned       Boolean  @default(false)
-  isMuted        Boolean  @default(false)
-  isArchived     Boolean  @default(false)
+  isPinned       Boolean   @default(false)
+  isMuted        Boolean   @default(false)
+  isArchived     Boolean   @default(false)
   typingUntil    DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -164,10 +170,10 @@ model Message {
   editedAt       DateTime?
   unsentAt       DateTime?
 
-  conversation Conversation       @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  sender       User               @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
-  replyTo      Message?           @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies      Message[]          @relation("MessageReplies")
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User                @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?            @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]           @relation("MessageReplies")
   attachments  MessageAttachment[]
   reads        MessageRead[]
   deliveries   MessageDelivery[]
@@ -246,13 +252,13 @@ model MessageDeletion {
 }
 
 model MessageRequest {
-  id          String    @id @default(cuid())
-  conversationId String @unique
-  senderId    String
-  recipientId String
-  status      String    @default("pending")
-  createdAt   DateTime  @default(now())
-  respondedAt DateTime?
+  id             String    @id @default(cuid())
+  conversationId String    @unique
+  senderId       String
+  recipientId    String
+  status         String    @default("pending")
+  createdAt      DateTime  @default(now())
+  respondedAt    DateTime?
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation("MessageRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
@@ -292,4 +298,107 @@ model MessageReport {
   @@index([reportedUserId, createdAt])
   @@index([reporterId, createdAt])
   @@index([messageId])
+}
+
+// PINOY COMMUNITY
+
+model CommunityPost {
+  id         String   @id @default(cuid())
+  authorId   String
+  content    String   @db.Text
+  topic      String?  @db.VarChar(40)
+  visibility String   @default("public")
+  status     String   @default("published")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  author    User                    @relation("CommunityPostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  images    CommunityPostImage[]
+  comments  CommunityComment[]
+  reactions CommunityPostReaction[]
+  reports   CommunityPostReport[]
+
+  @@index([status, visibility, createdAt])
+  @@index([topic, status, visibility, createdAt])
+  @@index([authorId, status, createdAt])
+}
+
+model CommunityPostImage {
+  id          String   @id @default(cuid())
+  postId      String
+  blobPath    String   @unique
+  contentType String
+  byteSize    Int
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, sortOrder])
+}
+
+model CommunityComment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  parentId  String?
+  content   String   @db.Text
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  post    CommunityPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User               @relation("CommunityCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parent  CommunityComment?  @relation("CommunityCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies CommunityComment[] @relation("CommunityCommentReplies")
+
+  @@index([postId, status, createdAt])
+  @@index([parentId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model CommunityPostReaction {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  type      String   @default("like")
+  createdAt DateTime @default(now())
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation("CommunityPostReactionUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId, type])
+  @@index([userId, createdAt])
+}
+
+model CommunityFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("CommunityFollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("CommunityFollowFollowing", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId, createdAt])
+  @@index([followerId, createdAt])
+}
+
+model CommunityPostReport {
+  id         String   @id @default(cuid())
+  postId     String
+  reporterId String
+  reason     String
+  details    String?  @db.Text
+  status     String   @default("pending")
+  createdAt  DateTime @default(now())
+
+  post     CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporter User          @relation("CommunityPostReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, reporterId])
+  @@index([status, createdAt])
+  @@index([reporterId, createdAt])
 }

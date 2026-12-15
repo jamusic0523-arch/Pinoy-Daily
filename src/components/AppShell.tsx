@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 
 const links = [
   { href: "/app", label: "Home", short: "Home", icon: "home" },
-  { href: "/app/messages", label: "Messages", short: "Chat", icon: "messages" },
+  { href: "/app/community", label: "Community", short: "FYP", icon: "community" },
+  { href: "/app/messages", label: "Messages", short: "Message", icon: "messages" },
   { href: "/app/budget", label: "Budget", short: "Budget", icon: "budget" },
   { href: "/app/habits", label: "To-do & habits", short: "Habits", icon: "habits" },
   { href: "/app/calc", label: "Gas & Commute", short: "Gas", icon: "gas" },
@@ -73,6 +74,14 @@ function NavIcon({ name }: { name: (typeof links)[number]["icon"] }) {
       <svg {...common}>
         <circle cx="12" cy="8" r="4" />
         <path d="M4 21a8 8 0 0 1 16 0" />
+      </svg>
+    );
+  }
+  if (name === "community") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z" />
       </svg>
     );
   }
@@ -505,7 +514,7 @@ export function AppShell({
       <main className="pd-main">{children}</main>
 
       <nav className={`pd-tabbar${mobileKeyboardOpen ? " pd-tabbar-keyboard-open" : ""}`} aria-label="Primary navigation">
-        {[links[0], links[1]].map((item) => {
+        {[links[0], links[1], links[2]].map((item) => {
           const active = isNavActive(pathname, item.href);
 
           return (

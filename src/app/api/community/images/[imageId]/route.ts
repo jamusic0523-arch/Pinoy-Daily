@@ -1,0 +1,99 @@
+import { NextResponse } from "next/server";
+import { get } from "@vercel/blob";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/auth";
+
+type RouteContext = {
+  params: Promise<{ imageId: string }>;
+};
+
+const allowedTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
+
+export async function GET(_request: Request, context: RouteContext) {
+  try {
+    const viewer = await getCurrentUser();
+
+    if (!viewer) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { imageId } = await context.params;
+
+    const image = await prisma.communityPostImage.findUnique({
+      where: { id: imageId },
+      select: {
+        blobPath: true,
+        contentType: true,
+        post: {
+          select: {
+            authorId: true,
+            status: true,
+            visibility: true,
+          },
+        },
+      },
+    });
+
+    if (!image || !allowedTypes.includes(image.contentType)) {
+      return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    }
+
+    const isAuthor = image.post.authorId === viewer.id;
+
+    if (
+      (!isAuthor && (
+        image.post.status !== "published" ||
+        image.post.visibility !== "public"
+      ))
+    ) {
+      return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    }
+
+    if (!isAuthor) {
+      const blocked = await prisma.userBlock.findFirst({
+        where: {
+          OR: [
+            { blockerId: viewer.id, blockedId: image.post.authorId },
+            { blockerId: image.post.authorId, blockedId: viewer.id },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (blocked) {
+        return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+      }
+    }
+
+    const result = await get(image.blobPath, {
+      access: "private",
+      useCache: false,
+    });
+
+    if (
+      !result ||
+      result.statusCode !== 200 ||
+      !result.stream ||
+      result.blob.contentType !== image.contentType
+    ) {
+      return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    }
+
+    return new Response(result.stream, {
+      headers: {
+        "Content-Type": image.contentType,
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to load community photo." },
+      { status: 500 },
+    );
+  }
+}
