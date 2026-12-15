@@ -55,7 +55,7 @@ function timeAgo(value: string) {
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
-export function CommunityClient() {
+export function CommunityClient({ currentUserId }: { currentUserId: string }) {
   const [feed, setFeed] = useState<FeedType>("for-you");
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -223,6 +223,33 @@ export function CommunityClient() {
     }
   }
 
+  async function deletePost(post: CommunityPost) {
+    if (busyPost) return;
+
+    const confirmed = window.confirm("Delete this post? This action cannot be undone.");
+    if (!confirmed) return;
+
+    setBusyPost(post.id);
+    setError("");
+
+    try {
+      const response = await fetch(`/api/community/posts/${post.id}`, {
+        method: "DELETE",
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to delete post.");
+      }
+
+      setPosts((current) => current.filter((item) => item.id !== post.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to delete post.");
+    } finally {
+      setBusyPost(null);
+    }
+  }
+
   async function toggleComments(postId: string) {
     if (commentsOpen === postId) {
       setCommentsOpen(null);
@@ -355,6 +382,16 @@ export function CommunityClient() {
                   <span className="rounded-full bg-[var(--leaf)]/10 px-3 py-1 text-xs font-medium text-[var(--leaf)]">
                     {post.topic}
                   </span>
+                )}
+                {post.author.id === currentUserId && (
+                  <button
+                    type="button"
+                    disabled={busyPost === post.id}
+                    onClick={() => void deletePost(post)}
+                    className="rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/10 disabled:opacity-50"
+                  >
+                    {busyPost === post.id ? "Deleting..." : "Delete"}
+                  </button>
                 )}
               </div>
 

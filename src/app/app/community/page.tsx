@@ -11,5 +11,5 @@ export default async function CommunityPage() {
     redirect("/login");
   }
 
-  return <CommunityClient />;
+  return <CommunityClient currentUserId={user.id} />;
 }
