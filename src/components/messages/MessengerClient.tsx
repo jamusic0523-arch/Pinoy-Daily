@@ -176,6 +176,7 @@ export function MessengerClient() {
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const shouldAutoScrollRef = useRef(true);
   const selectedIdRef = useRef("");
+  const marketConversationHandledRef = useRef<string | null>(null);
   const lastTypingSentAtRef = useRef(0);
 
   const selectedConversation =
@@ -620,6 +621,42 @@ export function MessengerClient() {
     setUserSearch("");
     setUserResults([]);
   }
+  useEffect(() => {
+    const requestedConversationId = new URLSearchParams(
+      window.location.search,
+    ).get("conversationId");
+
+    if (!requestedConversationId) return;
+
+    if (marketConversationHandledRef.current === requestedConversationId) {
+      return;
+    }
+
+    const conversationExists = conversations.some(
+      (item) => item.id === requestedConversationId,
+    );
+
+    if (!conversationExists) return;
+
+    marketConversationHandledRef.current = requestedConversationId;
+
+    setError("");
+    setSelectedId(requestedConversationId);
+    selectedIdRef.current = requestedConversationId;
+    setShowNewMessage(false);
+    setSelectedSearchUser(null);
+    setUserSearch("");
+    setUserResults([]);
+
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.delete("conversationId");
+
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`,
+    );
+  }, [conversations]);
 
   useEffect(() => {
     if (!showNewMessage || userSearch.trim().replace(/^@/, "").length < 2) {

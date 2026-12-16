@@ -13,50 +13,68 @@ const userSelect = {
   name: true,
   username: true,
   avatar: true,
+  profileVisibility: true,
 };
+
+async function getBlockedIds(userId: string): Promise<string[]> {
+  const blocks = await prisma.userBlock.findMany({
+    where: {
+      OR: [{ blockerId: userId }, { blockedId: userId }],
+    },
+    select: {
+      blockerId: true,
+      blockedId: true,
+    },
+  });
+
+  return [
+    ...new Set(
+      blocks.map((block) =>
+        block.blockerId === userId ? block.blockedId : block.blockerId,
+      ),
+    ),
+  ];
+}
 
 export async function GET() {
   try {
     const user = await getCurrentUser();
     if (!user) return jsonError("Unauthorized", 401);
 
-    const blocks = await prisma.userBlock.findMany({
-      where: {
-        OR: [
-          { blockerId: user.id },
-          { blockedId: user.id },
-        ],
-      },
-      select: {
-        blockerId: true,
-        blockedId: true,
-      },
-    });
+    const blockedIds = await getBlockedIds(user.id);
 
-    const blockedIds = [
-      ...new Set(
-        blocks.map((block) =>
-          block.blockerId === user.id
-            ? block.blockedId
-            : block.blockerId,
-        ),
-      ),
-    ];
-
-    const follows = await prisma.communityFollow.findMany({
-      where: {
-        followerId: user.id,
-        followingId: { notIn: blockedIds },
-      },
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        createdAt: true,
-        following: {
-          select: userSelect,
+    const [follows, outgoingRequests] = await Promise.all([
+      prisma.communityFollow.findMany({
+        where: {
+          followerId: user.id,
+          followingId: { notIn: blockedIds },
         },
-      },
-    });
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          createdAt: true,
+          following: {
+            select: userSelect,
+          },
+        },
+      }),
+      prisma.communityFollowRequest.findMany({
+        where: {
+          senderId: user.id,
+          status: "pending",
+          recipientId: { notIn: blockedIds },
+        },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          recipient: {
+            select: userSelect,
+          },
+        },
+      }),
+    ]);
 
     return NextResponse.json({
       follows: follows.map((follow) => ({
@@ -65,6 +83,12 @@ export async function GET() {
         user: follow.following,
       })),
       total: follows.length,
+      outgoingRequests: outgoingRequests.map((req) => ({
+        id: req.id,
+        status: req.status,
+        createdAt: req.createdAt,
+        user: req.recipient,
+      })),
     });
   } catch (error) {
     return handleApiError(error);
@@ -77,7 +101,6 @@ export async function POST(request: Request) {
     if (!user) return jsonError("Unauthorized", 401);
 
     let body: unknown;
-
     try {
       body = await request.json();
     } catch {
@@ -85,13 +108,11 @@ export async function POST(request: Request) {
     }
 
     const parsed = followSchema.safeParse(body);
-
     if (!parsed.success) {
       return jsonError("A valid user ID is required.", 400);
     }
 
     const targetId = parsed.data.userId;
-
     if (targetId === user.id) {
       return jsonError("You cannot follow yourself.", 400);
     }
@@ -119,27 +140,109 @@ export async function POST(request: Request) {
       return jsonError("You cannot follow this user.", 403);
     }
 
-    const follow = await prisma.communityFollow.upsert({
-      where: {
-        followerId_followingId: {
+    if (target.profileVisibility === "public") {
+      const existingFollow = await prisma.communityFollow.findUnique({
+        where: {
+          followerId_followingId: {
+            followerId: user.id,
+            followingId: targetId,
+          },
+        },
+        select: { id: true },
+      });
+
+      const follow = await prisma.communityFollow.upsert({
+        where: {
+          followerId_followingId: {
+            followerId: user.id,
+            followingId: targetId,
+          },
+        },
+        create: {
           followerId: user.id,
           followingId: targetId,
         },
+        update: {},
+        select: {
+          id: true,
+          followerId: true,
+          followingId: true,
+          createdAt: true,
+        },
+      });
+
+      await prisma.communityFollowRequest.deleteMany({
+        where: {
+          senderId: user.id,
+          recipientId: targetId,
+        },
+      });
+
+      if (!existingFollow) {
+        await prisma.communityNotification.create({
+          data: {
+            recipientId: targetId,
+            actorId: user.id,
+            type: "new_follower",
+          },
+        });
+      }
+
+      return NextResponse.json(
+        { status: "following", follow },
+        { status: 201 },
+      );
+    }
+
+    const existingRequest = await prisma.communityFollowRequest.findUnique({
+      where: {
+        senderId_recipientId: {
+          senderId: user.id,
+          recipientId: targetId,
+        },
+      },
+      select: { id: true, status: true },
+    });
+
+    const followRequest = await prisma.communityFollowRequest.upsert({
+      where: {
+        senderId_recipientId: {
+          senderId: user.id,
+          recipientId: targetId,
+        },
       },
       create: {
-        followerId: user.id,
-        followingId: targetId,
+        senderId: user.id,
+        recipientId: targetId,
+        status: "pending",
       },
-      update: {},
+      update: {
+        status: "pending",
+      },
       select: {
         id: true,
-        followerId: true,
-        followingId: true,
+        senderId: true,
+        recipientId: true,
+        status: true,
         createdAt: true,
+        updatedAt: true,
       },
     });
 
-    return NextResponse.json({ follow }, { status: 201 });
+    if (!existingRequest || existingRequest.status !== "pending") {
+      await prisma.communityNotification.create({
+        data: {
+          recipientId: targetId,
+          actorId: user.id,
+          type: "follow_request",
+        },
+      });
+    }
+
+    return NextResponse.json(
+      { status: "requested", followRequest },
+      { status: 201 },
+    );
   } catch (error) {
     return handleApiError(error);
   }
@@ -151,7 +254,6 @@ export async function DELETE(request: Request) {
     if (!user) return jsonError("Unauthorized", 401);
 
     let body: unknown;
-
     try {
       body = await request.json();
     } catch {
@@ -159,7 +261,6 @@ export async function DELETE(request: Request) {
     }
 
     const parsed = followSchema.safeParse(body);
-
     if (!parsed.success) {
       return jsonError("A valid user ID is required.", 400);
     }
@@ -168,12 +269,20 @@ export async function DELETE(request: Request) {
       return jsonError("Invalid follow target.", 400);
     }
 
-    await prisma.communityFollow.deleteMany({
-      where: {
-        followerId: user.id,
-        followingId: parsed.data.userId,
-      },
-    });
+    await Promise.all([
+      prisma.communityFollow.deleteMany({
+        where: {
+          followerId: user.id,
+          followingId: parsed.data.userId,
+        },
+      }),
+      prisma.communityFollowRequest.deleteMany({
+        where: {
+          senderId: user.id,
+          recipientId: parsed.data.userId,
+        },
+      }),
+    ]);
 
     return NextResponse.json({ ok: true });
   } catch (error) {

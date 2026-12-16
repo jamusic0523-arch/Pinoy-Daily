@@ -52,6 +52,8 @@ model User {
   communityFollowsSent     CommunityFollow[]       @relation("CommunityFollowFollower")
   communityFollowsReceived CommunityFollow[]       @relation("CommunityFollowFollowing")
   communityReportsFiled    CommunityPostReport[]   @relation("CommunityPostReportReporter")
+  communityNotificationsReceived CommunityNotification[] @relation("CommunityNotificationRecipient")
+  communityNotificationsSent     CommunityNotification[] @relation("CommunityNotificationActor")
 }
 
 model Expense {
@@ -420,4 +422,19 @@ model CommunityPostReport {
   @@unique([postId, reporterId])
   @@index([status, createdAt])
   @@index([reporterId, createdAt])
+}
+
+model CommunityNotification {
+  id          String   @id @default(cuid())
+  recipientId String
+  actorId     String
+  type        String
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  recipient User @relation("CommunityNotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User @relation("CommunityNotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([actorId, createdAt])
 }

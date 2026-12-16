@@ -2,21 +2,90 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-const links = [
+type NavItem = {
+  href?: string;
+  action?: "notifications";
+  label: string;
+  short: string;
+  icon:
+    | "home"
+    | "community"
+    | "messages"
+    | "notifications"
+    | "budget"
+    | "habits"
+    | "gas"
+    | "map"
+    | "profile"
+    | "settings";
+};
+
+const links: readonly NavItem[] = [
   { href: "/app", label: "Home", short: "Home", icon: "home" },
   { href: "/app/community", label: "Community", short: "FYP", icon: "community" },
   { href: "/app/messages", label: "Messages", short: "Message", icon: "messages" },
+  { action: "notifications", label: "Notifications", short: "Notif", icon: "notifications" },
   { href: "/app/budget", label: "Budget", short: "Budget", icon: "budget" },
   { href: "/app/habits", label: "To-do & habits", short: "Habits", icon: "habits" },
   { href: "/app/calc", label: "Gas & Commute", short: "Gas", icon: "gas" },
   { href: "/app/sakay", label: "Map Guide", short: "Map", icon: "map" },
   { href: "/app/profile", label: "Profile", short: "Profile", icon: "profile" },
   { href: "/app/settings", label: "Settings", short: "Settings", icon: "settings" },
-] as const;
+];
 
-function NavIcon({ name }: { name: (typeof links)[number]["icon"] }) {
+type FollowRequestItem = {
+  id: string;
+  status: string;
+  createdAt: string;
+  sender: {
+    id: string;
+    name: string;
+    username: string | null;
+    avatar: string | null;
+    profilePhotoUrl?: string | null;
+    profileVisibility?: string;
+  };
+};
+
+type NotificationItem = {
+  id: string;
+  type: "new_follower" | "follow_request" | "accepted_request" | string;
+  readAt: string | null;
+  createdAt: string;
+  actor: {
+    id: string;
+    name: string;
+    username: string | null;
+    avatar: string | null;
+    profilePhotoUrl?: string | null;
+  };
+};
+
+function timeAgo(value: string) {
+  const seconds = Math.floor((Date.now() - new Date(value).getTime()) / 1000);
+  if (seconds < 60) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+}
+
+function formatNotificationText(item: NotificationItem) {
+  const actorName = item.actor.name || "Someone";
+  if (item.type === "new_follower") {
+    return `${actorName} started following you.`;
+  }
+  if (item.type === "follow_request") {
+    return `${actorName} requested to follow your private profile.`;
+  }
+  if (item.type === "accepted_request") {
+    return `${actorName} accepted your follow request.`;
+  }
+  return `${actorName} interacted with your community activity.`;
+}
+
+function NavIcon({ name }: { name: NavItem["icon"] }) {
   const common = {
     width: 22,
     height: 22,
@@ -33,6 +102,14 @@ function NavIcon({ name }: { name: (typeof links)[number]["icon"] }) {
     return (
       <svg {...common}>
         <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" />
+      </svg>
+    );
+  }
+  if (name === "notifications") {
+    return (
+      <svg {...common}>
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
     );
   }
@@ -101,7 +178,8 @@ function NavIcon({ name }: { name: (typeof links)[number]["icon"] }) {
   );
 }
 
-function isNavActive(pathname: string, href: string) {
+function isNavActive(pathname: string, href?: string) {
+  if (!href) return false;
   if (href === "/app") return pathname === "/app";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -174,6 +252,102 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(true);
   const [mobileKeyboardOpen, setMobileKeyboardOpen] = useState(false);
+
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [followRequests, setFollowRequests] = useState<FollowRequestItem[]>([]);
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
+
+  const loadNotificationsAndRequests = useCallback(async () => {
+    try {
+      const [notifRes, reqRes] = await Promise.all([
+        fetch("/api/community/notifications", { cache: "no-store" }),
+        fetch("/api/community/follow-requests", { cache: "no-store" }),
+      ]);
+
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        setNotifications(notifData.notifications ?? []);
+        setUnreadCount(Number(notifData.unreadCount ?? 0));
+      }
+
+      if (reqRes.ok) {
+        const reqData = await reqRes.json();
+        setFollowRequests(reqData.requests ?? []);
+      }
+    } catch {
+      // ignore background sync errors
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNotificationsAndRequests();
+  }, [loadNotificationsAndRequests, pathname]);
+
+  async function handleFollowRequestAction(requestId: string, action: "accept" | "decline") {
+    if (busyRequestId) return;
+    setBusyRequestId(requestId);
+
+    try {
+      const response = await fetch("/api/community/follow-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId, action }),
+      });
+      if (response.ok) {
+        setFollowRequests((prev) => prev.filter((item) => item.id !== requestId));
+        await loadNotificationsAndRequests();
+      }
+    } finally {
+      setBusyRequestId(null);
+    }
+  }
+
+  async function markAllNotificationsRead() {
+    if (markingAllRead) return;
+    setMarkingAllRead(true);
+    try {
+      const response = await fetch("/api/community/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markAll: true }),
+      });
+      if (response.ok) {
+        const nowIso = new Date().toISOString();
+        setNotifications((prev) =>
+          prev.map((n) => (n.readAt ? n : { ...n, readAt: nowIso })),
+        );
+        setUnreadCount(0);
+      }
+    } finally {
+      setMarkingAllRead(false);
+    }
+  }
+
+  async function markSingleNotificationRead(notificationId: string) {
+    try {
+      const response = await fetch("/api/community/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId }),
+      });
+      if (response.ok) {
+        const nowIso = new Date().toISOString();
+        setNotifications((prev) =>
+          prev.map((n) =>
+            n.id === notificationId && !n.readAt ? { ...n, readAt: nowIso } : n,
+          ),
+        );
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const badgeCount = unreadCount + followRequests.length;
 
   useEffect(() => {
     const initialHeight = window.innerHeight;
@@ -334,19 +508,45 @@ export function AppShell({
   }, [name]);
 
   const primaryLinks = links.filter(
-    (item) => !["/app/profile", "/app/settings"].includes(item.href),
+    (item) => item.href !== "/app/profile" && item.href !== "/app/settings",
   );
   const moreLinks = links.filter(
     (item) => item.href === "/app/settings",
   );
 
-  function renderNavLink(item: (typeof links)[number]) {
+  function renderNavLink(item: NavItem) {
+    const key = item.href ?? item.action ?? item.label;
+
+    if (item.action === "notifications") {
+      return (
+        <button
+          key={key}
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setNotificationsOpen(true);
+            void loadNotificationsAndRequests();
+          }}
+          title={sidebarCollapsed ? item.label : undefined}
+          className="pd-side-link"
+        >
+          <NavIcon name={item.icon} />
+          <span>{item.label}</span>
+          {badgeCount > 0 && (
+            <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
+              {badgeCount}
+            </span>
+          )}
+        </button>
+      );
+    }
+
     const active = isNavActive(pathname, item.href);
 
     return (
       <Link
-        key={item.href}
-        href={item.href}
+        key={key}
+        href={item.href!}
         onClick={() => setMobileMenuOpen(false)}
         aria-current={active ? "page" : undefined}
         title={sidebarCollapsed ? item.label : undefined}
@@ -514,13 +714,36 @@ export function AppShell({
       <main className="pd-main">{children}</main>
 
       <nav className={`pd-tabbar${mobileKeyboardOpen ? " pd-tabbar-keyboard-open" : ""}`} aria-label="Primary navigation">
-        {[links[0], links[1], links[2]].map((item) => {
+        {[links[0], links[1], links[2], links[3]].map((item) => {
+          if (item.action === "notifications") {
+            return (
+              <button
+                key="notif-tab"
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen(true);
+                  void loadNotificationsAndRequests();
+                }}
+                aria-label={item.label}
+                className="relative"
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.short}</span>
+                {badgeCount > 0 && (
+                  <span className="absolute right-2 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    {badgeCount}
+                  </span>
+                )}
+              </button>
+            );
+          }
+
           const active = isNavActive(pathname, item.href);
 
           return (
             <Link
               key={item.href}
-              href={item.href}
+              href={item.href!}
               aria-current={active ? "page" : undefined}
               aria-label={item.label}
             >
@@ -530,6 +753,125 @@ export function AppShell({
           );
         })}
       </nav>
+
+      {notificationsOpen && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[88dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-[var(--paper)] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] sm:rounded-3xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[var(--ink)]">Notifications & Follow Requests</h2>
+              <div className="flex items-center gap-3">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={markingAllRead}
+                    onClick={() => void markAllNotificationsRead()}
+                    className="text-xs font-semibold text-[var(--leaf)] hover:underline disabled:opacity-50"
+                  >
+                    {markingAllRead ? "Marking..." : "Mark all read"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="text-xl text-[var(--ink)]/60"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60">
+                Pending Follow Requests ({followRequests.length})
+              </h3>
+              {followRequests.length === 0 ? (
+                <p className="rounded-xl border border-[var(--ink)]/10 px-3 py-2.5 text-xs text-[var(--ink)]/60">
+                  No pending follow requests.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {followRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--ink)]/10 p-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[var(--ink)]">
+                          {req.sender.name}
+                        </p>
+                        <p className="text-xs text-[var(--ink)]/55">
+                          {req.sender.username ? `@${req.sender.username} · ` : ""}
+                          {timeAgo(req.createdAt)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => void handleFollowRequestAction(req.id, "accept")}
+                          className="rounded-full bg-[var(--leaf)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => void handleFollowRequestAction(req.id, "decline")}
+                          className="rounded-full border border-[var(--ink)]/20 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)]/5 disabled:opacity-50"
+                        >
+                          Decline
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60">
+                Recent Activity
+              </h3>
+              {notifications.length === 0 ? (
+                <p className="rounded-xl border border-[var(--ink)]/10 px-3 py-3 text-xs text-[var(--ink)]/60">
+                  No notifications yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {notifications.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (!item.readAt) {
+                          void markSingleNotificationRead(item.id);
+                        }
+                      }}
+                      className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                        item.readAt
+                          ? "border-[var(--ink)]/10 bg-transparent"
+                          : "border-[var(--leaf)]/30 bg-[var(--leaf)]/5"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-[var(--ink)]">
+                          {formatNotificationText(item)}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--ink)]/55">
+                          {timeAgo(item.createdAt)}
+                        </p>
+                      </div>
+                      {!item.readAt && (
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--leaf)]" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -15,6 +15,7 @@ const postAuthorSelect = {
   name: true,
   username: true,
   avatar: true,
+  profileVisibility: true,
 };
 
 export async function GET(request: Request) {
@@ -59,12 +60,10 @@ export async function GET(request: Request) {
           blockedId: true,
         },
       }),
-      feed === "following"
-        ? prisma.communityFollow.findMany({
-            where: { followerId: user.id },
-            select: { followingId: true },
-          })
-        : Promise.resolve([]),
+      prisma.communityFollow.findMany({
+        where: { followerId: user.id },
+        select: { followingId: true },
+      }),
     ]);
 
     const blockedUserIds = [
@@ -77,26 +76,32 @@ export async function GET(request: Request) {
       ),
     ];
 
-    const followingIds = [
-      ...follows.map((follow) => follow.followingId),
-      user.id,
-    ];
+    const approvedFollowingIds = follows
+      .map((follow) => follow.followingId)
+      .filter((id) => !blockedUserIds.includes(id));
 
-    const authorIdFilter =
+    const allowedAuthorIds = [...new Set([...approvedFollowingIds, user.id])];
+
+    const visibilityOrFilter: Prisma.CommunityPostWhereInput[] =
       feed === "following"
-        ? {
-            in: followingIds,
-            notIn: blockedUserIds,
-          }
-        : {
-            notIn: blockedUserIds,
-          };
+        ? [{ authorId: { in: allowedAuthorIds } }]
+        : [
+            { authorId: { in: allowedAuthorIds } },
+            {
+              visibility: "public",
+              author: {
+                profileVisibility: "public",
+              },
+            },
+          ];
 
     const where: Prisma.CommunityPostWhereInput = {
       status: "published",
-      visibility: "public",
-      authorId: authorIdFilter,
-      ...(topic ? { topic } : {}),
+      AND: [
+        { authorId: { notIn: blockedUserIds } },
+        { OR: visibilityOrFilter },
+        ...(topic ? [{ topic }] : []),
+      ],
     };
 
     const orderBy: Prisma.CommunityPostOrderByWithRelationInput[] =
@@ -185,10 +190,7 @@ export async function POST(request: Request) {
     const parsed = createPostSchema.safeParse(body);
 
     if (!parsed.success) {
-      return jsonError(
-        parsed.error.issues[0]?.message ?? "Invalid post content.",
-        400,
-      );
+      return jsonError("Invalid post data.", 400);
     }
 
     const post = await prisma.communityPost.create({
@@ -196,20 +198,14 @@ export async function POST(request: Request) {
         authorId: user.id,
         content: parsed.data.content,
         topic: parsed.data.topic || null,
-        visibility: "public",
         status: "draft",
+        visibility: "public",
       },
       include: {
         author: {
           select: postAuthorSelect,
         },
-        images: {
-          select: {
-            id: true,
-            sortOrder: true,
-            contentType: true,
-          },
-        },
+        images: true,
         _count: {
           select: {
             reactions: true,
@@ -219,13 +215,7 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({
-      post: {
-        ...post,
-        viewerReaction: null,
-        images: [],
-      },
-    }, { status: 201 });
+    return NextResponse.json({ post }, { status: 201 });
   } catch (error) {
     return handleApiError(error);
   }

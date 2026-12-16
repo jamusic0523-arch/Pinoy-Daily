@@ -174,6 +174,13 @@ export async function POST(request: Request) {
         return jsonError("This message request was declined.", 403);
       }
 
+      await prisma.conversationMember.updateMany({
+        where: {
+          conversationId: existing.id,
+          userId: { in: [user.id, recipient.id] },
+        },
+        data: { isArchived: false },
+      });
       return NextResponse.json({ conversation: existing });
     }
 

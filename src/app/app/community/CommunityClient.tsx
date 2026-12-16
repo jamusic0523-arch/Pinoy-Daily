@@ -13,6 +13,7 @@ type CommunityUser = {
   name: string;
   username: string | null;
   avatar: string | null;
+  profileVisibility?: string;
 };
 
 type CommunityComment = {
@@ -37,6 +38,73 @@ type CommunityPost = {
   };
 };
 
+type FollowRequestItem = {
+  id: string;
+  status: string;
+  createdAt: string;
+  sender: {
+    id: string;
+    name: string;
+    username: string | null;
+    avatar: string | null;
+    profilePhotoUrl?: string | null;
+    profileVisibility?: string;
+  };
+};
+
+type NotificationItem = {
+  id: string;
+  type: "new_follower" | "follow_request" | "accepted_request" | string;
+  readAt: string | null;
+  createdAt: string;
+  actor: {
+    id: string;
+    name: string;
+    username: string | null;
+    avatar: string | null;
+    profilePhotoUrl?: string | null;
+  };
+};
+
+type ProfileDetailResponse = {
+  user: {
+    id: string;
+    name: string;
+    username: string | null;
+    avatar: string | null;
+    profilePhotoUrl: string | null;
+    bio: string | null;
+    profileVisibility: string;
+    createdAt: string;
+  };
+  counts: {
+    followers: number;
+    following: number;
+    posts: number;
+  };
+  relationship: {
+    isSelf: boolean;
+    isFollowing: boolean;
+    hasPendingRequest: boolean;
+    canViewContent: boolean;
+  };
+  posts: Array<{
+    id: string;
+    content: string;
+    topic: string | null;
+    visibility: string;
+    createdAt: string;
+    images: Array<{
+      id: string;
+      contentType: string;
+      sortOrder: number;
+    }>;
+    myReaction: string | null;
+    reactionCount: number;
+    commentCount: number;
+  }>;
+};
+
 type FeedType = "for-you" | "following" | "trending";
 
 const REACTIONS = [
@@ -53,6 +121,20 @@ function timeAgo(value: string) {
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
   return `${Math.floor(seconds / 86400)}d ago`;
+}
+
+function formatNotificationText(item: NotificationItem) {
+  const actorName = item.actor.name || "Someone";
+  if (item.type === "new_follower") {
+    return `${actorName} started following you.`;
+  }
+  if (item.type === "follow_request") {
+    return `${actorName} requested to follow your private profile.`;
+  }
+  if (item.type === "accepted_request") {
+    return `${actorName} accepted your follow request.`;
+  }
+  return `${actorName} interacted with your community activity.`;
 }
 
 export function CommunityClient({ currentUserId }: { currentUserId: string }) {
@@ -72,11 +154,68 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
   const [commentBusy, setCommentBusy] = useState(false);
   const [busyPost, setBusyPost] = useState<string | null>(null);
 
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [requestedIds, setRequestedIds] = useState<string[]>([]);
+  const [busyFollowUser, setBusyFollowUser] = useState<string | null>(null);
+
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [followRequests, setFollowRequests] = useState<FollowRequestItem[]>([]);
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
+
+  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
+  const [profileData, setProfileData] = useState<ProfileDetailResponse | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+
   useEffect(() => {
     const urls = photos.map((file) => URL.createObjectURL(file));
     setPreviews(urls);
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
   }, [photos]);
+
+  async function loadFollowState() {
+    try {
+      const response = await fetch("/api/community/follows", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      const nextFollowing = Array.isArray(data.follows)
+        ? data.follows.map((f: { user?: { id?: string } }) => f.user?.id).filter(Boolean)
+        : [];
+      const nextRequested = Array.isArray(data.outgoingRequests)
+        ? data.outgoingRequests
+            .map((r: { user?: { id?: string } }) => r.user?.id)
+            .filter(Boolean)
+        : [];
+      setFollowingIds(nextFollowing);
+      setRequestedIds(nextRequested);
+    } catch {
+      // ignore background sync errors
+    }
+  }
+
+  async function loadNotificationsAndRequests() {
+    try {
+      const [notifRes, reqRes] = await Promise.all([
+        fetch("/api/community/notifications", { cache: "no-store" }),
+        fetch("/api/community/follow-requests", { cache: "no-store" }),
+      ]);
+
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        setNotifications(notifData.notifications ?? []);
+        setUnreadCount(Number(notifData.unreadCount ?? 0));
+      }
+
+      if (reqRes.ok) {
+        const reqData = await reqRes.json();
+        setFollowRequests(reqData.requests ?? []);
+      }
+    } catch {
+      // ignore background sync errors
+    }
+  }
 
   async function loadFeed(selectedFeed = feed) {
     setLoading(true);
@@ -99,8 +238,158 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
   }
 
   useEffect(() => {
+    void loadFollowState();
+    void loadNotificationsAndRequests();
+  }, []);
+
+  useEffect(() => {
     void loadFeed(feed);
   }, [feed]);
+
+  async function toggleFollow(targetUserId: string) {
+    if (!targetUserId || targetUserId === currentUserId || busyFollowUser) return;
+
+    setBusyFollowUser(targetUserId);
+    setError("");
+
+    const isCurrentlyFollowing = followingIds.includes(targetUserId);
+    const isCurrentlyRequested = requestedIds.includes(targetUserId);
+
+    try {
+      if (isCurrentlyFollowing || isCurrentlyRequested) {
+        const response = await fetch("/api/community/follows", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: targetUserId }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to update follow status.");
+        }
+
+        setFollowingIds((prev) => prev.filter((id) => id !== targetUserId));
+        setRequestedIds((prev) => prev.filter((id) => id !== targetUserId));
+      } else {
+        const response = await fetch("/api/community/follows", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: targetUserId }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to follow user.");
+        }
+
+        if (data.status === "following") {
+          setFollowingIds((prev) => [...new Set([...prev, targetUserId])]);
+          setRequestedIds((prev) => prev.filter((id) => id !== targetUserId));
+        } else {
+          setRequestedIds((prev) => [...new Set([...prev, targetUserId])]);
+        }
+      }
+
+      if (selectedProfileId === targetUserId) {
+        await openProfile(targetUserId);
+      }
+      if (feed === "following") {
+        await loadFeed("following");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update follow status.");
+    } finally {
+      setBusyFollowUser(null);
+    }
+  }
+
+  async function handleFollowRequestAction(requestId: string, action: "accept" | "decline") {
+    if (busyRequestId) return;
+    setBusyRequestId(requestId);
+    setError("");
+
+    try {
+      const response = await fetch("/api/community/follow-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId, action }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to update follow request.");
+      }
+
+      setFollowRequests((prev) => prev.filter((item) => item.id !== requestId));
+      await loadNotificationsAndRequests();
+      await loadFollowState();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update follow request.");
+    } finally {
+      setBusyRequestId(null);
+    }
+  }
+
+  async function markAllNotificationsRead() {
+    if (markingAllRead) return;
+    setMarkingAllRead(true);
+    try {
+      const response = await fetch("/api/community/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markAll: true }),
+      });
+      if (response.ok) {
+        const nowIso = new Date().toISOString();
+        setNotifications((prev) =>
+          prev.map((n) => (n.readAt ? n : { ...n, readAt: nowIso })),
+        );
+        setUnreadCount(0);
+      }
+    } finally {
+      setMarkingAllRead(false);
+    }
+  }
+
+  async function markSingleNotificationRead(notificationId: string) {
+    try {
+      const response = await fetch("/api/community/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId }),
+      });
+      if (response.ok) {
+        const nowIso = new Date().toISOString();
+        setNotifications((prev) =>
+          prev.map((n) =>
+            n.id === notificationId && !n.readAt ? { ...n, readAt: nowIso } : n,
+          ),
+        );
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function openProfile(userId: string) {
+    setSelectedProfileId(userId);
+    setProfileLoading(true);
+    setProfileData(null);
+
+    try {
+      const response = await fetch(`/api/community/users/${encodeURIComponent(userId)}`, {
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to load profile.");
+      }
+      setProfileData(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load profile.");
+      setSelectedProfileId(null);
+    } finally {
+      setProfileLoading(false);
+    }
+  }
 
   function choosePhotos(files: FileList | null) {
     if (!files) return;
@@ -111,10 +400,13 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
       return;
     }
 
-    if (selected.some((file) =>
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 4 * 1024 * 1024
-    )) {
+    if (
+      selected.some(
+        (file) =>
+          !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+          file.size > 4 * 1024 * 1024,
+      )
+    ) {
       setError("Use JPG, PNG, or WebP photos under 4 MB each.");
       return;
     }
@@ -200,22 +492,24 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
 
       if (!response.ok) throw new Error("Reaction could not be saved.");
 
-      setPosts((current) => current.map((item) =>
-        item.id === post.id
-          ? {
-              ...item,
-              viewerReaction: removing ? null : type,
-              _count: {
-                ...item._count,
-                reactions: Math.max(
-                  0,
-                  item._count.reactions +
-                    (removing ? -1 : post.viewerReaction ? 0 : 1),
-                ),
-              },
-            }
-          : item,
-      ));
+      setPosts((current) =>
+        current.map((item) =>
+          item.id === post.id
+            ? {
+                ...item,
+                viewerReaction: removing ? null : type,
+                _count: {
+                  ...item._count,
+                  reactions: Math.max(
+                    0,
+                    item._count.reactions +
+                      (removing ? -1 : post.viewerReaction ? 0 : 1),
+                  ),
+                },
+              }
+            : item,
+        ),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Reaction failed.");
     } finally {
@@ -291,11 +585,13 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
         ...current,
         [postId]: [...(current[postId] ?? []), data.comment],
       }));
-      setPosts((current) => current.map((post) =>
-        post.id === postId
-          ? { ...post, _count: { ...post._count, comments: post._count.comments + 1 } }
-          : post,
-      ));
+      setPosts((current) =>
+        current.map((post) =>
+          post.id === postId
+            ? { ...post, _count: { ...post._count, comments: post._count.comments + 1 } }
+            : post,
+        ),
+      );
       setCommentText("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Comment failed.");
@@ -304,19 +600,30 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
     }
   }
 
+  function getFollowLabel(userId: string) {
+    if (followingIds.includes(userId)) return "Following";
+    if (requestedIds.includes(userId)) return "Requested";
+    return "Follow";
+  }
+
+  const badgeCount = unreadCount + followRequests.length;
+
   return (
     <main className="mx-auto w-full max-w-2xl space-y-4 px-3 pb-28 pt-4 sm:px-5">
-      <header className="flex items-center justify-between">
+      <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-[var(--ink)]">Pinoy Community</h1>
           <p className="text-sm text-[var(--ink)]/60">Stories, ideas, and everyday moments.</p>
         </div>
-        <button
-          onClick={() => setComposerOpen(true)}
-          className="rounded-full bg-[var(--leaf)] px-4 py-2 text-sm font-semibold text-white"
-        >
-          + Create
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setComposerOpen(true)}
+            className="rounded-full bg-[var(--leaf)] px-4 py-2 text-sm font-semibold text-white"
+          >
+            + Create
+          </button>
+        </div>
       </header>
 
       <nav className="grid grid-cols-3 rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] p-1">
@@ -361,126 +668,444 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
         </div>
       ) : (
         <section className="space-y-4">
-          {posts.map((post) => (
-            <article key={post.id} className="overflow-hidden rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] shadow-sm">
-              <div className="flex items-center gap-3 p-4">
-                {post.author.avatar ? (
-                  <img src={post.author.avatar} alt="" className="h-10 w-10 rounded-full object-cover" />
-                ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--leaf)]/15 font-bold text-[var(--leaf)]">
-                    {post.author.name?.charAt(0)?.toUpperCase() || "P"}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[var(--ink)]">{post.author.name}</p>
-                  <p className="text-xs text-[var(--ink)]/55">
-                    {post.author.username ? `@${post.author.username} · ` : ""}
-                    {timeAgo(post.createdAt)}
-                  </p>
-                </div>
-                {post.topic && (
-                  <span className="rounded-full bg-[var(--leaf)]/10 px-3 py-1 text-xs font-medium text-[var(--leaf)]">
-                    {post.topic}
-                  </span>
-                )}
-                {post.author.id === currentUserId && (
+          {posts.map((post) => {
+            const isOwnPost = post.author.id === currentUserId;
+            const followLabel = getFollowLabel(post.author.id);
+
+            return (
+              <article key={post.id} className="overflow-hidden rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] shadow-sm">
+                <div className="flex items-center gap-3 p-4">
                   <button
                     type="button"
-                    disabled={busyPost === post.id}
-                    onClick={() => void deletePost(post)}
-                    className="rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/10 disabled:opacity-50"
+                    onClick={() => void openProfile(post.author.id)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    {busyPost === post.id ? "Deleting..." : "Delete"}
+                    {post.author.avatar ? (
+                      <img src={post.author.avatar} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--leaf)]/15 font-bold text-[var(--leaf)]">
+                        {post.author.name?.charAt(0)?.toUpperCase() || "P"}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[var(--ink)] hover:underline">
+                        {post.author.name}
+                      </p>
+                      <p className="text-xs text-[var(--ink)]/55">
+                        {post.author.username ? `@${post.author.username} · ` : ""}
+                        {timeAgo(post.createdAt)}
+                      </p>
+                    </div>
+                  </button>
+
+                  {!isOwnPost && (
+                    <button
+                      type="button"
+                      disabled={busyFollowUser === post.author.id}
+                      onClick={() => void toggleFollow(post.author.id)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                        followLabel === "Following"
+                          ? "border border-[var(--ink)]/20 bg-[var(--ink)]/5 text-[var(--ink)]"
+                          : followLabel === "Requested"
+                            ? "border border-amber-500/30 bg-amber-500/10 text-amber-700"
+                            : "bg-[var(--leaf)] text-white"
+                      }`}
+                    >
+                      {busyFollowUser === post.author.id ? "..." : followLabel}
+                    </button>
+                  )}
+
+                  {post.topic && (
+                    <span className="rounded-full bg-[var(--leaf)]/10 px-3 py-1 text-xs font-medium text-[var(--leaf)]">
+                      {post.topic}
+                    </span>
+                  )}
+
+                  {isOwnPost && (
+                    <button
+                      type="button"
+                      disabled={busyPost === post.id}
+                      onClick={() => void deletePost(post)}
+                      className="rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/10 disabled:opacity-50"
+                    >
+                      {busyPost === post.id ? "Deleting..." : "Delete"}
+                    </button>
+                  )}
+                </div>
+
+                {post.content && (
+                  <p className="whitespace-pre-wrap break-words px-4 pb-3 text-sm leading-6 text-[var(--ink)]">
+                    {post.content}
+                  </p>
+                )}
+
+                {post.images.length > 0 && (
+                  <div className={`grid gap-1 ${post.images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                    {post.images.map((image) => (
+                      <img
+                        key={image.id}
+                        src={image.url}
+                        alt="Community post"
+                        loading="lazy"
+                        className={`w-full object-cover ${post.images.length === 1 ? "max-h-[520px]" : "h-48 sm:h-60"}`}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between px-4 py-3 text-xs text-[var(--ink)]/55">
+                  <span>{post._count.reactions} reactions</span>
+                  <button onClick={() => void toggleComments(post.id)}>
+                    {post._count.comments} comments
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1 border-t border-[var(--ink)]/10 px-3 py-2">
+                  {REACTIONS.map((reaction) => (
+                    <button
+                      key={reaction.type}
+                      disabled={busyPost === post.id}
+                      onClick={() => void reactToPost(post, reaction.type)}
+                      className={`rounded-xl px-3 py-2 text-sm ${
+                        post.viewerReaction === reaction.type
+                          ? "bg-[var(--leaf)]/15"
+                          : "hover:bg-[var(--ink)]/5"
+                      }`}
+                      title={reaction.type}
+                    >
+                      {reaction.label}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => void toggleComments(post.id)}
+                    className="ml-auto rounded-xl px-3 py-2 text-sm font-medium text-[var(--ink)]/70 hover:bg-[var(--ink)]/5"
+                  >
+                    Comment
+                  </button>
+                </div>
+
+                {commentsOpen === post.id && (
+                  <div className="space-y-3 border-t border-[var(--ink)]/10 p-4">
+                    {(comments[post.id] ?? []).map((comment) => (
+                      <div key={comment.id} className="text-sm">
+                        <p className="font-semibold text-[var(--ink)]">{comment.author.name}</p>
+                        <p className="whitespace-pre-wrap text-[var(--ink)]/80">{comment.content}</p>
+                        {comment.replies?.map((reply) => (
+                          <div key={reply.id} className="ml-5 mt-2 border-l-2 border-[var(--leaf)]/20 pl-3">
+                            <p className="font-semibold text-[var(--ink)]">{reply.author.name}</p>
+                            <p className="whitespace-pre-wrap text-[var(--ink)]/80">{reply.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+
+                    <form onSubmit={(event) => void submitComment(event, post.id)} className="flex gap-2">
+                      <input
+                        value={commentsOpen === post.id ? commentText : ""}
+                        onChange={(event) => setCommentText(event.target.value)}
+                        placeholder="Write a comment..."
+                        maxLength={2000}
+                        className="min-w-0 flex-1 rounded-full border border-[var(--ink)]/15 bg-transparent px-4 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--leaf)]"
+                      />
+                      <button
+                        disabled={commentBusy || !commentText.trim()}
+                        className="rounded-full bg-[var(--leaf)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        Send
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      {notificationsOpen && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[88dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-[var(--paper)] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] sm:rounded-3xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[var(--ink)]">Notifications & Follow Requests</h2>
+              <div className="flex items-center gap-3">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={markingAllRead}
+                    onClick={() => void markAllNotificationsRead()}
+                    className="text-xs font-semibold text-[var(--leaf)] hover:underline disabled:opacity-50"
+                  >
+                    {markingAllRead ? "Marking..." : "Mark all read"}
                   </button>
                 )}
-              </div>
-
-              {post.content && (
-                <p className="whitespace-pre-wrap break-words px-4 pb-3 text-sm leading-6 text-[var(--ink)]">
-                  {post.content}
-                </p>
-              )}
-
-              {post.images.length > 0 && (
-                <div className={`grid gap-1 ${post.images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-                  {post.images.map((image) => (
-                    <img
-                      key={image.id}
-                      src={image.url}
-                      alt="Community post"
-                      loading="lazy"
-                      className={`w-full object-cover ${post.images.length === 1 ? "max-h-[520px]" : "h-48 sm:h-60"}`}
-                    />
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-center justify-between px-4 py-3 text-xs text-[var(--ink)]/55">
-                <span>{post._count.reactions} reactions</span>
-                <button onClick={() => void toggleComments(post.id)}>
-                  {post._count.comments} comments
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1 border-t border-[var(--ink)]/10 px-3 py-2">
-                {REACTIONS.map((reaction) => (
-                  <button
-                    key={reaction.type}
-                    disabled={busyPost === post.id}
-                    onClick={() => void reactToPost(post, reaction.type)}
-                    className={`rounded-xl px-3 py-2 text-sm ${
-                      post.viewerReaction === reaction.type
-                        ? "bg-[var(--leaf)]/15"
-                        : "hover:bg-[var(--ink)]/5"
-                    }`}
-                    title={reaction.type}
-                  >
-                    {reaction.label}
-                  </button>
-                ))}
                 <button
-                  onClick={() => void toggleComments(post.id)}
-                  className="ml-auto rounded-xl px-3 py-2 text-sm font-medium text-[var(--ink)]/70 hover:bg-[var(--ink)]/5"
+                  type="button"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="text-xl text-[var(--ink)]/60"
                 >
-                  Comment
+                  ✕
                 </button>
               </div>
+            </div>
 
-              {commentsOpen === post.id && (
-                <div className="space-y-3 border-t border-[var(--ink)]/10 p-4">
-                  {(comments[post.id] ?? []).map((comment) => (
-                    <div key={comment.id} className="text-sm">
-                      <p className="font-semibold text-[var(--ink)]">{comment.author.name}</p>
-                      <p className="whitespace-pre-wrap text-[var(--ink)]/80">{comment.content}</p>
-                      {comment.replies?.map((reply) => (
-                        <div key={reply.id} className="ml-5 mt-2 border-l-2 border-[var(--leaf)]/20 pl-3">
-                          <p className="font-semibold text-[var(--ink)]">{reply.author.name}</p>
-                          <p className="whitespace-pre-wrap text-[var(--ink)]/80">{reply.content}</p>
-                        </div>
-                      ))}
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60">
+                Pending Follow Requests ({followRequests.length})
+              </h3>
+              {followRequests.length === 0 ? (
+                <p className="rounded-xl border border-[var(--ink)]/10 px-3 py-2.5 text-xs text-[var(--ink)]/60">
+                  No pending follow requests.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {followRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--ink)]/10 p-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotificationsOpen(false);
+                          void openProfile(req.sender.id);
+                        }}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <p className="truncate text-sm font-semibold text-[var(--ink)]">
+                          {req.sender.name}
+                        </p>
+                        <p className="text-xs text-[var(--ink)]/55">
+                          {req.sender.username ? `@${req.sender.username} · ` : ""}
+                          {timeAgo(req.createdAt)}
+                        </p>
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => void handleFollowRequestAction(req.id, "accept")}
+                          className="rounded-full bg-[var(--leaf)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                        >
+                          Accept
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyRequestId === req.id}
+                          onClick={() => void handleFollowRequestAction(req.id, "decline")}
+                          className="rounded-full border border-[var(--ink)]/20 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)]/5 disabled:opacity-50"
+                        >
+                          Decline
+                        </button>
+                      </div>
                     </div>
                   ))}
-
-                  <form onSubmit={(event) => void submitComment(event, post.id)} className="flex gap-2">
-                    <input
-                      value={commentsOpen === post.id ? commentText : ""}
-                      onChange={(event) => setCommentText(event.target.value)}
-                      placeholder="Write a comment..."
-                      maxLength={2000}
-                      className="min-w-0 flex-1 rounded-full border border-[var(--ink)]/15 bg-transparent px-4 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--leaf)]"
-                    />
-                    <button
-                      disabled={commentBusy || !commentText.trim()}
-                      className="rounded-full bg-[var(--leaf)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      Send
-                    </button>
-                  </form>
                 </div>
               )}
-            </article>
-          ))}
-        </section>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60">
+                Recent Activity
+              </h3>
+              {notifications.length === 0 ? (
+                <p className="rounded-xl border border-[var(--ink)]/10 px-3 py-3 text-xs text-[var(--ink)]/60">
+                  No notifications yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {notifications.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (!item.readAt) {
+                          void markSingleNotificationRead(item.id);
+                        }
+                      }}
+                      className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition ${
+                        item.readAt
+                          ? "border-[var(--ink)]/10 bg-transparent"
+                          : "border-[var(--leaf)]/30 bg-[var(--leaf)]/5"
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-[var(--ink)]">
+                          {formatNotificationText(item)}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--ink)]/55">
+                          {timeAgo(item.createdAt)}
+                        </p>
+                      </div>
+                      {!item.readAt && (
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--leaf)]" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedProfileId && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[88dvh] w-full max-w-xl space-y-4 overflow-y-auto rounded-t-3xl bg-[var(--paper)] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] sm:rounded-3xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[var(--ink)]">Profile</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedProfileId(null);
+                  setProfileData(null);
+                }}
+                className="text-xl text-[var(--ink)]/60"
+              >
+                ✕
+              </button>
+            </div>
+
+            {profileLoading || !profileData ? (
+              <div className="py-10 text-center text-sm text-[var(--ink)]/60">
+                Loading profile...
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {profileData.user.profilePhotoUrl || profileData.user.avatar ? (
+                      <img
+                        src={profileData.user.profilePhotoUrl || profileData.user.avatar || ""}
+                        alt=""
+                        className="h-14 w-14 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--leaf)]/15 text-lg font-bold text-[var(--leaf)]">
+                        {profileData.user.name?.charAt(0)?.toUpperCase() || "P"}
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-base font-bold text-[var(--ink)]">
+                        {profileData.user.name}
+                      </p>
+                      <p className="text-xs text-[var(--ink)]/60">
+                        {profileData.user.username ? `@${profileData.user.username} · ` : ""}
+                        <span className="capitalize">{profileData.user.profileVisibility}</span> profile
+                      </p>
+                    </div>
+                  </div>
+
+                  {!profileData.relationship.isSelf && (
+                    <button
+                      type="button"
+                      disabled={busyFollowUser === profileData.user.id}
+                      onClick={() => void toggleFollow(profileData.user.id)}
+                      className={`rounded-full px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                        profileData.relationship.isFollowing
+                          ? "border border-[var(--ink)]/20 bg-[var(--ink)]/5 text-[var(--ink)]"
+                          : profileData.relationship.hasPendingRequest
+                            ? "border border-amber-500/30 bg-amber-500/10 text-amber-700"
+                            : "bg-[var(--leaf)] text-white"
+                      }`}
+                    >
+                      {busyFollowUser === profileData.user.id
+                        ? "..."
+                        : profileData.relationship.isFollowing
+                          ? "Following"
+                          : profileData.relationship.hasPendingRequest
+                            ? "Requested"
+                            : "Follow"}
+                    </button>
+                  )}
+                </div>
+
+                {profileData.user.bio && (
+                  <p className="whitespace-pre-wrap text-sm text-[var(--ink)]/85">
+                    {profileData.user.bio}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--ink)]/10 p-3 text-center">
+                  <div>
+                    <p className="text-base font-bold text-[var(--ink)]">
+                      {profileData.counts.followers}
+                    </p>
+                    <p className="text-xs text-[var(--ink)]/60">Followers</p>
+                  </div>
+                  <div>
+                    <p className="text-base font-bold text-[var(--ink)]">
+                      {profileData.counts.following}
+                    </p>
+                    <p className="text-xs text-[var(--ink)]/60">Following</p>
+                  </div>
+                  <div>
+                    <p className="text-base font-bold text-[var(--ink)]">
+                      {profileData.counts.posts}
+                    </p>
+                    <p className="text-xs text-[var(--ink)]/60">Posts</p>
+                  </div>
+                </div>
+
+                {!profileData.relationship.canViewContent ? (
+                  <div className="rounded-2xl border border-[var(--ink)]/10 px-4 py-8 text-center">
+                    <p className="text-sm font-semibold text-[var(--ink)]">
+                      This profile is private
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--ink)]/60">
+                      {profileData.relationship.hasPendingRequest
+                        ? "Follow request pending approval."
+                        : "Send a follow request to view their posts and photos."}
+                    </p>
+                  </div>
+                ) : profileData.posts.length === 0 ? (
+                  <p className="rounded-2xl border border-[var(--ink)]/10 px-4 py-6 text-center text-sm text-[var(--ink)]/60">
+                    No visible posts yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {profileData.posts.map((p) => (
+                      <div
+                        key={p.id}
+                        className="space-y-2 rounded-2xl border border-[var(--ink)]/10 p-3.5"
+                      >
+                        <div className="flex items-center justify-between text-xs text-[var(--ink)]/55">
+                          <span>{timeAgo(p.createdAt)}</span>
+                          {p.topic && (
+                            <span className="rounded-full bg-[var(--leaf)]/10 px-2.5 py-0.5 font-medium text-[var(--leaf)]">
+                              {p.topic}
+                            </span>
+                          )}
+                        </div>
+                        {p.content && (
+                          <p className="whitespace-pre-wrap text-sm text-[var(--ink)]">
+                            {p.content}
+                          </p>
+                        )}
+                        {p.images.length > 0 && (
+                          <div className={`grid gap-1 ${p.images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                            {p.images.map((img) => (
+                              <img
+                                key={img.id}
+                                src={`/api/community/images/${img.id}`}
+                                alt="Profile post"
+                                loading="lazy"
+                                className="h-44 w-full rounded-lg object-cover"
+                              />
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex gap-4 text-xs text-[var(--ink)]/60">
+                          <span>{p.reactionCount} reactions</span>
+                          <span>{p.commentCount} comments</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {composerOpen && (
