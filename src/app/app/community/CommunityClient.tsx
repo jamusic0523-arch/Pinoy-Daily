@@ -1083,30 +1083,39 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
       )}
 
       {selectedProfileId && (
-        <div className="space-y-4 pb-24">
-          <div className="space-y-4 rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] p-5">
-            <div className="flex items-center gap-3 border-b border-[var(--ink)]/10 pb-3">
+        <div className="mx-auto max-w-3xl space-y-5 pb-24">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedProfileId(null);
                   setProfileData(null);
                 }}
-                className="rounded-xl border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)]/5"
+                className="rounded-full border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)]/80 hover:bg-[var(--ink)]/5"
               >
                 Back
               </button>
-              <h2 className="text-lg font-bold text-[var(--ink)]">Profile</h2>
+              <span className="text-base font-bold text-[var(--ink)]">
+                @{profileData?.user.username || "username"}
+              </span>
+              {profileData && (
+                <span className="rounded-full border border-[var(--ink)]/15 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[var(--ink)]/70">
+                  {profileData.user.profileVisibility}
+                </span>
+              )}
             </div>
+          </div>
 
-            {profileLoading || !profileData ? (
-              <div className="py-10 text-center text-sm text-[var(--ink)]/60">
-                Loading profile...
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+          {profileLoading || !profileData ? (
+            <section className="card p-5">
+              <p className="text-sm text-[var(--ink)]/60">Loading profile...</p>
+            </section>
+          ) : (
+            <>
+              <section className="card space-y-4 p-5">
+                <div className="flex items-center gap-5">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--leaf)]/30 bg-[var(--ink)]/5 text-4xl">
                     {profileData.user.profilePhotoUrl ? (
                       <img
                         src={
@@ -1116,93 +1125,85 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
                             : "/api/profile/photo/" +
                               encodeURIComponent(profileData.user.id) +
                               "?v=" +
-                              encodeURIComponent(
-                                profileData.user.profilePhotoUrl.split("/").pop() ??
-                                  profileData.user.profilePhotoUrl,
-                              )
+                              encodeURIComponent(profileData.user.profilePhotoUrl.split("/").pop() || "")
                         }
                         alt={profileData.user.name}
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
+                        className="h-full w-full object-cover"
+                        onError={(event) => {
+                          event.currentTarget.style.display = "none";
                         }}
-                        className="h-14 w-14 rounded-full object-cover"
                       />
-                    ) : profileData.user.avatar ? (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--leaf)]/15 text-xl font-bold text-[var(--leaf)]">
-                        {profileData.user.avatar}
-                      </div>
                     ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--leaf)]/15 text-lg font-bold text-[var(--leaf)]">
-                        {profileData.user.name?.charAt(0)?.toUpperCase() || "P"}
-                      </div>
+                      profileData.user.avatar || profileData.user.name?.charAt(0)?.toUpperCase() || "P"
                     )}
                   </div>
-                  <div>
-                    <p className="text-base font-bold text-[var(--ink)]">
-                      {profileData.user.name}
-                    </p>
-                    <p className="text-xs text-[var(--ink)]/60">
-                      {profileData.user.username ? `@${profileData.user.username} \u00b7 ` : ""}
-                      <span className="capitalize">{profileData.user.profileVisibility}</span> profile
-                    </p>
-                  </div>
 
-                  {!profileData.relationship.isSelf && (
-                    <button
-                      type="button"
-                      disabled={busyFollowUser === profileData.user.id}
-                      onClick={() => void toggleFollow(profileData.user.id)}
-                      className={`rounded-full px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${
-                        profileData.relationship.isFollowing
-                          ? "border border-[var(--ink)]/20 bg-[var(--ink)]/5 text-[var(--ink)]"
-                          : profileData.relationship.hasPendingRequest
-                            ? "border border-amber-500/30 bg-amber-500/10 text-amber-700"
-                            : "bg-[var(--leaf)] text-white"
-                      }`}
-                    >
-                      {busyFollowUser === profileData.user.id
-                        ? "..."
-                        : profileData.relationship.isFollowing
-                          ? "Following"
-                          : profileData.relationship.hasPendingRequest
-                            ? "Requested"
-                            : "Follow"}
-                    </button>
+                  <div className="grid flex-1 grid-cols-3 gap-2 text-center">
+                    <div>
+                      <p className="text-lg font-bold text-[var(--ink)]">{profileData.counts.posts}</p>
+                      <p className="text-xs text-[var(--ink)]/60">Posts</p>
+                    </div>
+                    <div>
+                      <p className="text-lg font-bold text-[var(--ink)]">{profileData.counts.followers}</p>
+                      <p className="text-xs text-[var(--ink)]/60">Followers</p>
+                    </div>
+                    <div>
+                      <p className="text-lg font-bold text-[var(--ink)]">{profileData.counts.following}</p>
+                      <p className="text-xs text-[var(--ink)]/60">Following</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-[var(--ink)]">
+                    {profileData.user.name || "User"}
+                  </p>
+                  {profileData.user.bio ? (
+                    <p className="whitespace-pre-wrap text-sm leading-5 text-[var(--ink)]/80">
+                      {profileData.user.bio}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[var(--ink)]/50">No bio yet.</p>
                   )}
                 </div>
 
-                {profileData.user.bio && (
-                  <p className="whitespace-pre-wrap text-sm text-[var(--ink)]/85">
-                    {profileData.user.bio}
-                  </p>
+                {!profileData.relationship.isSelf && (
+                  <button
+                    type="button"
+                    disabled={busyFollowUser === profileData.user.id}
+                    onClick={() => void toggleFollow(profileData.user.id)}
+                    className={`w-full rounded-xl px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                      profileData.relationship.isFollowing
+                        ? "border border-[var(--ink)]/15 bg-[var(--ink)]/5 text-[var(--ink)]"
+                        : profileData.relationship.hasPendingRequest
+                          ? "border border-amber-500/30 bg-amber-500/10 text-amber-700"
+                          : "bg-[var(--leaf)] text-white"
+                    }`}
+                  >
+                    {busyFollowUser === profileData.user.id
+                      ? "..."
+                      : profileData.relationship.isFollowing
+                        ? "Following"
+                        : profileData.relationship.hasPendingRequest
+                          ? "Requested"
+                          : "Follow"}
+                  </button>
                 )}
+              </section>
 
-                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[var(--ink)]/10 p-3 text-center">
-                  <div>
-                    <p className="text-base font-bold text-[var(--ink)]">
-                      {profileData.counts.followers}
-                    </p>
-                    <p className="text-xs text-[var(--ink)]/60">Followers</p>
-                  </div>
-                  <div>
-                    <p className="text-base font-bold text-[var(--ink)]">
-                      {profileData.counts.following}
-                    </p>
-                    <p className="text-xs text-[var(--ink)]/60">Following</p>
-                  </div>
-                  <div>
-                    <p className="text-base font-bold text-[var(--ink)]">
-                      {profileData.counts.posts}
-                    </p>
-                    <p className="text-xs text-[var(--ink)]/60">Posts</p>
-                  </div>
+              <section className="space-y-3">
+                <div className="flex items-center justify-between border-b border-[var(--ink)]/10 pb-2">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/65">
+                    Posts
+                  </h2>
+                  <span className="text-xs text-[var(--ink)]/55">
+                    {profileData.counts.posts}
+                  </span>
                 </div>
 
                 {!profileData.relationship.canViewContent ? (
-                  <div className="rounded-2xl border border-[var(--ink)]/10 px-4 py-8 text-center">
-                    <p className="text-sm font-semibold text-[var(--ink)]">
-                      This profile is private
-                    </p>
+                  <div className="card p-6 text-center">
+                    <p className="text-sm font-semibold text-[var(--ink)]">This profile is private</p>
                     <p className="mt-1 text-xs text-[var(--ink)]/60">
                       {profileData.relationship.hasPendingRequest
                         ? "Follow request pending approval."
@@ -1210,57 +1211,45 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
                     </p>
                   </div>
                 ) : profileData.posts.length === 0 ? (
-                  <p className="rounded-2xl border border-[var(--ink)]/10 px-4 py-6 text-center text-sm text-[var(--ink)]/60">
-                    No visible posts yet.
-                  </p>
+                  <div className="card p-6 text-center">
+                    <p className="text-sm font-semibold text-[var(--ink)]">No posts yet</p>
+                    <p className="mt-1 text-xs text-[var(--ink)]/60">
+                      This user has not shared anything yet.
+                    </p>
+                  </div>
                 ) : (
-                  <div className="space-y-3">
-                    {profileData.posts.map((p) => (
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                    {profileData.posts.map((post) => (
                       <div
-                        key={p.id}
-                        className="space-y-2 rounded-2xl border border-[var(--ink)]/10 p-3.5"
+                        key={post.id}
+                        className="group relative aspect-square overflow-hidden rounded-lg border border-[var(--ink)]/10 bg-[var(--paper)]"
                       >
-                        <div className="flex items-center justify-between text-xs text-[var(--ink)]/55">
-                          <span>{timeAgo(p.createdAt)}</span>
-                          {p.topic && (
-                            <span className="rounded-full bg-[var(--leaf)]/10 px-2.5 py-0.5 font-medium text-[var(--leaf)]">
-                              {p.topic}
-                            </span>
-                          )}
-                        </div>
-                        {p.content && (
-                          <p className="whitespace-pre-wrap text-sm text-[var(--ink)]">
-                            {p.content}
-                          </p>
-                        )}
-                        {p.images.length > 0 && (
-                          <div className={`grid gap-1 ${p.images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-                            {p.images.map((img) => (
-                              <img
-                                key={img.id}
-                                src={`/api/community/images/${img.id}`}
-                                alt="Profile post"
-                                loading="lazy"
-                                className="h-44 w-full rounded-lg object-cover"
-                              />
-                            ))}
+                        {post.images.length > 0 ? (
+                          <img
+                            src={`/api/community/images/${post.images[0].id}`}
+                            alt={post.content || "Post"}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center p-2.5 text-center text-xs leading-4 text-[var(--ink)]/80">
+                            <span className="line-clamp-5">{post.content || post.topic || "Post"}</span>
                           </div>
                         )}
-                        <div className="flex gap-4 text-xs text-[var(--ink)]/60">
-                          <span>{p.reactionCount} reactions</span>
-                          <span>{p.commentCount} comments</span>
-                        </div>
+                        {post.images.length > 1 && (
+                          <span className="absolute right-1.5 top-1.5 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                            +{post.images.length - 1}
+                          </span>
+                        )}
                       </div>
                     ))}
-
-            </div>
-            )}
-          </div>
-            )}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </div>
-      </div>
       )}
-
       {composerOpen && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
           <form
