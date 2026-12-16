@@ -711,51 +711,9 @@ export function AppShell({
         </div>
       )}
 
-      <main className="pd-main">{children}</main>
-
-      <nav className={`pd-tabbar${mobileKeyboardOpen ? " pd-tabbar-keyboard-open" : ""}`} aria-label="Primary navigation">
-        {[links[0], links[1], links[2], links[3]].map((item) => {
-          if (item.action === "notifications") {
-            return (
-              <button
-                key="notif-tab"
-                type="button"
-                onClick={() => {
-                  setNotificationsOpen(true);
-                  void loadNotificationsAndRequests();
-                }}
-                aria-label={item.label}
-                className="relative"
-              >
-                <NavIcon name={item.icon} />
-                <span>{item.short}</span>
-                {badgeCount > 0 && (
-                  <span className="absolute right-2 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-                    {badgeCount}
-                  </span>
-                )}
-              </button>
-            );
-          }
-
-          const active = isNavActive(pathname, item.href);
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href!}
-              aria-current={active ? "page" : undefined}
-              aria-label={item.label}
-            >
-              <NavIcon name={item.icon} />
-              <span>{item.short}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      {notificationsOpen && (
-          <section className="card space-y-5 p-5 pb-24">
+      <main className="pd-main">
+        {notificationsOpen ? (
+          <div className="space-y-5 pb-24">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--ink)]/10 pb-3">
               <div className="flex items-center gap-2.5">
                 <button
@@ -790,7 +748,7 @@ export function AppShell({
               </h3>
 
               {followRequests.length === 0 ? (
-                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
+                <div className="rounded-2xl border border-[var(--ink)]/10 bg-[var(--ink)]/[0.02] p-4 text-xs text-[var(--ink)]/60">
                   No pending follow requests.
                 </div>
               ) : (
@@ -800,7 +758,7 @@ export function AppShell({
                     return (
                       <div
                         key={reqItem.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--ink)]/10 p-3.5"
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--ink)]/10 bg-[var(--ink)]/[0.02] p-3.5"
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--ink)]/15 bg-[var(--ink)]/5 text-lg">
@@ -855,7 +813,7 @@ export function AppShell({
               </h3>
 
               {notifications.length === 0 ? (
-                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
+                <div className="rounded-2xl border border-[var(--ink)]/10 bg-[var(--ink)]/[0.02] p-4 text-xs text-[var(--ink)]/60">
                   No notifications yet.
                 </div>
               ) : (
@@ -907,8 +865,54 @@ export function AppShell({
                 </div>
               )}
             </div>
-          </section>
+          </div>
+        ) : (
+          children
         )}
+      </main>
+
+      <nav className={`pd-tabbar${mobileKeyboardOpen ? " pd-tabbar-keyboard-open" : ""}`} aria-label="Primary navigation">
+        {[links[0], links[1], links[2], links[3]].map((item) => {
+          if (item.action === "notifications") {
+            return (
+              <button
+                key="notif-tab"
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen(true);
+                  void loadNotificationsAndRequests();
+                }}
+                aria-label={item.label}
+                className="relative"
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.short}</span>
+                {badgeCount > 0 && (
+                  <span className="absolute right-2 top-1 inline-flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    {badgeCount}
+                  </span>
+                )}
+              </button>
+            );
+          }
+
+          const active = isNavActive(pathname, item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href!}
+              aria-current={active ? "page" : undefined}
+              aria-label={item.label}
+            >
+              <NavIcon name={item.icon} />
+              <span>{item.short}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      
     </div>
   );
 }
