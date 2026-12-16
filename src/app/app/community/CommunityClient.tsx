@@ -168,6 +168,15 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
   const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
   const [profileData, setProfileData] = useState<ProfileDetailResponse | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Array<{
+    id: string;
+    name: string;
+    username: string | null;
+    avatar: string | null;
+    profilePhotoUrl?: string | null;
+  }>>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
 
   useEffect(() => {
     const urls = photos.map((file) => URL.createObjectURL(file));
@@ -368,6 +377,52 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
       // ignore
     }
   }
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setSearchResults([]);
+      setSearchingUsers(false);
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(async () => {
+      setSearchingUsers(true);
+      try {
+        const res = await fetch("/api/messages/users?q=" + encodeURIComponent(q), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data.users) ? data.users : Array.isArray(data) ? data : [];
+        if (active) {
+          setSearchResults(
+            list.map((u: {
+              id: string;
+              name?: string | null;
+              username?: string | null;
+              avatar?: string | null;
+              profilePhotoUrl?: string | null;
+            }) => ({
+              id: u.id,
+              name: u.name || u.username || "User",
+              username: u.username ?? null,
+              avatar: u.avatar ?? null,
+              profilePhotoUrl: u.profilePhotoUrl ?? null,
+            }))
+          );
+        }
+      } catch {
+        // ignore search errors
+      } finally {
+        if (active) setSearchingUsers(false);
+      }
+    }, 220);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   async function openProfile(userId: string) {
     setSelectedProfileId(userId);
@@ -609,7 +664,7 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
   const badgeCount = unreadCount + followRequests.length;
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-4 px-3 pb-28 pt-4 sm:px-5">
+    <main className="mx-auto w-full max-w-2xl space-y-4 px-3 pb-36 pt-4 sm:px-5">
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-[var(--ink)]">Pinoy Community</h1>
@@ -626,7 +681,73 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
         </div>
       </header>
 
-      <nav className="grid grid-cols-3 rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] p-1">
+            <div className="relative z-10 space-y-2">
+        <div className="flex items-center gap-2 rounded-2xl border border-[var(--ink)]/15 bg-[var(--paper)] px-3.5 py-2.5 shadow-sm">
+          <span className="text-sm text-[var(--ink)]/55">🔍</span>
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search friends or @username..."
+            aria-label="Search friends or users"
+            className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink)]/45 focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="rounded-lg px-2 py-0.5 text-xs font-semibold text-[var(--ink)]/60 hover:bg-[var(--ink)]/5"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {searchQuery.trim().length > 0 && (
+          <div className="rounded-2xl border border-[var(--ink)]/15 bg-[var(--paper)] p-2 shadow-lg">
+            {searchingUsers ? (
+              <p className="px-3 py-2 text-xs text-[var(--ink)]/60">Searching people...</p>
+            ) : searchResults.length === 0 ? (
+              <p className="px-3 py-2 text-xs text-[var(--ink)]/60">No users found for "{searchQuery.trim()}".</p>
+            ) : (
+              <div className="max-h-60 space-y-1 overflow-y-auto">
+                {searchResults.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      void openProfile(person.id);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[var(--ink)]/5"
+                  >
+                    {person.profilePhotoUrl ? (
+                      <img
+                        src={person.profilePhotoUrl}
+                        alt={person.name}
+                        className="h-9 w-9 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--ink)]/10 text-sm font-bold text-[var(--ink)]">
+                        {person.avatar || person.name.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[var(--ink)]">{person.name}</p>
+                      {person.username && (
+                        <p className="truncate text-xs text-[var(--ink)]/60">@{person.username}</p>
+                      )}
+                    </div>
+                    <span className="text-xs font-semibold text-[var(--leaf)]">View</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+<nav className="grid grid-cols-3 rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] p-1">
         {([
           ["for-you", "For You"],
           ["following", "Following"],
@@ -660,8 +781,9 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
           <p className="font-semibold text-[var(--ink)]">No posts yet</p>
           <p className="mt-1 text-sm text-[var(--ink)]/60">Be the first to share something with the community.</p>
           <button
+            type="button"
             onClick={() => setComposerOpen(true)}
-            className="mt-4 rounded-full bg-[var(--leaf)] px-5 py-2 text-sm font-semibold text-white"
+            className="relative z-10 mt-4 mb-6 rounded-full bg-[var(--leaf)] px-5 py-2.5 text-sm font-semibold text-white touch-manipulation"
           >
             Create a post
           </button>
@@ -673,7 +795,7 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
             const followLabel = getFollowLabel(post.author.id);
 
             return (
-              <article key={post.id} className="overflow-hidden rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] shadow-sm">
+              <article key={post.id} className="relative z-0 overflow-hidden rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] shadow-sm touch-manipulation">
                 <div className="flex items-center gap-3 p-4">
                   <button
                     type="button"
