@@ -547,7 +547,7 @@ export function AppShell({
       <Link
         key={key}
         href={item.href!}
-        onClick={() => setMobileMenuOpen(false)}
+        onClick={() => { setMobileMenuOpen(false); setNotificationsOpen(false); }}
         aria-current={active ? "page" : undefined}
         title={sidebarCollapsed ? item.label : undefined}
         className={`pd-side-link ${active ? "is-active" : ""}`}
@@ -599,7 +599,7 @@ export function AppShell({
               />
             </svg>
           </button>
-          <Link href="/app" className="pd-brand-link">Pinoy Daily</Link>
+          <Link href="/app" onClick={() => setNotificationsOpen(false)} className="pd-brand-link">Pinoy Daily</Link>
         </div>
 
         <div className="pd-topbar-user">
@@ -611,6 +611,7 @@ export function AppShell({
           </span>
           <Link
             href="/app/profile"
+            onClick={() => setNotificationsOpen(false)}
             aria-label="Edit profile"
             title="Edit Profile"
             className="pd-header-avatar"
@@ -665,7 +666,7 @@ export function AppShell({
           <button
             type="button"
             className="pd-mobile-drawer-backdrop"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={() => { setMobileMenuOpen(false); setNotificationsOpen(false); }}
             aria-label="Close navigation menu"
           />
           <aside className="pd-mobile-drawer" aria-label="Mobile navigation">
@@ -673,13 +674,13 @@ export function AppShell({
               <Link
                 href="/app"
                 className="pd-brand-link"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => { setMobileMenuOpen(false); setNotificationsOpen(false); }}
               >
                 Pinoy Daily
               </Link>
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => { setMobileMenuOpen(false); setNotificationsOpen(false); }}
                 aria-label="Close menu"
               >
                 ×
@@ -689,7 +690,7 @@ export function AppShell({
             <div className="pd-mobile-drawer-user">
               <Link
                 href="/app/profile"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => { setMobileMenuOpen(false); setNotificationsOpen(false); }}
                 className="pd-header-avatar"
               >
                 {profileAvatar.profilePhotoUrl ? (
@@ -902,6 +903,7 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href!}
+              onClick={() => setNotificationsOpen(false)}
               aria-current={active ? "page" : undefined}
               aria-label={item.label}
             >
