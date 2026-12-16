@@ -7,11 +7,7 @@ type RouteContext = {
   params: Promise<{ imageId: string }>;
 };
 
-const allowedTypes = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-];
+const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
 export async function GET(_request: Request, context: RouteContext) {
   try {
@@ -33,6 +29,11 @@ export async function GET(_request: Request, context: RouteContext) {
             authorId: true,
             status: true,
             visibility: true,
+            author: {
+              select: {
+                profileVisibility: true,
+              },
+            },
           },
         },
       },
@@ -44,27 +45,41 @@ export async function GET(_request: Request, context: RouteContext) {
 
     const isAuthor = image.post.authorId === viewer.id;
 
-    if (
-      (!isAuthor && (
-        image.post.status !== "published" ||
-        image.post.visibility !== "public"
-      ))
-    ) {
-      return NextResponse.json({ error: "Photo not found" }, { status: 404 });
-    }
-
     if (!isAuthor) {
-      const blocked = await prisma.userBlock.findFirst({
-        where: {
-          OR: [
-            { blockerId: viewer.id, blockedId: image.post.authorId },
-            { blockerId: image.post.authorId, blockedId: viewer.id },
-          ],
-        },
-        select: { id: true },
-      });
+      if (image.post.status !== "published") {
+        return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+      }
 
-      if (blocked) {
+      const [blocked, follow] = await Promise.all([
+        prisma.userBlock.findFirst({
+          where: {
+            OR: [
+              { blockerId: viewer.id, blockedId: image.post.authorId },
+              { blockerId: image.post.authorId, blockedId: viewer.id },
+            ],
+          },
+          select: { id: true },
+        }),
+        image.post.author.profileVisibility === "public"
+          ? Promise.resolve(null)
+          : prisma.communityFollow.findUnique({
+              where: {
+                followerId_followingId: {
+                  followerId: viewer.id,
+                  followingId: image.post.authorId,
+                },
+              },
+              select: { id: true },
+            }),
+      ]);
+
+      if (
+        blocked ||
+        (
+          (image.post.author.profileVisibility === "public" && image.post.visibility !== "public") ||
+          (image.post.author.profileVisibility !== "public" && !follow)
+        )
+      ) {
         return NextResponse.json({ error: "Photo not found" }, { status: 404 });
       }
     }

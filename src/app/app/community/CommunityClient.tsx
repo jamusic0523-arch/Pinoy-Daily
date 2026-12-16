@@ -825,9 +825,12 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
       {notificationsOpen && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
           <div className="max-h-[88dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-[var(--paper)] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] sm:rounded-3xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[var(--ink)]">Notifications & Follow Requests</h2>
-              <div className="flex items-center gap-3">
+            <div className="sticky top-0 z-10 -mx-5 -mt-5 flex flex-col gap-3 border-b border-[var(--ink)]/10 bg-[var(--paper)] px-5 pb-4 pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-[var(--ink)]">Notifications</h2>
+                <p className="text-xs text-[var(--ink)]/55">Follow requests and recent activity</p>
+              </div>
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
                 {unreadCount > 0 && (
                   <button
                     type="button"
@@ -840,15 +843,14 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
                 )}
                 <button
                   type="button"
+                  aria-label="Close notifications"
                   onClick={() => setNotificationsOpen(false)}
-                  className="text-xl text-[var(--ink)]/60"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-[var(--ink)]/60 hover:bg-[var(--ink)]/5"
                 >
-                  ✕
+                  ×
                 </button>
               </div>
-            </div>
-
-            <div className="space-y-2">
+            </div>            <div className="space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60">
                 Pending Follow Requests ({followRequests.length})
               </h3>

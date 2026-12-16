@@ -34,13 +34,15 @@ export async function POST(request: Request, context: RouteContext) {
         authorId: true,
         status: true,
         visibility: true,
+        author: {
+          select: { profileVisibility: true },
+        },
       },
     });
 
     if (
       !post ||
-      post.status !== "published" ||
-      post.visibility !== "public"
+      post.status !== "published"
     ) {
       return jsonError("Post not found.", 404);
     }
@@ -49,6 +51,38 @@ export async function POST(request: Request, context: RouteContext) {
       return jsonError("You cannot report your own post.", 400);
     }
 
+    const [blocked, follow] = await Promise.all([
+      prisma.userBlock.findFirst({
+        where: {
+          OR: [
+            { blockerId: user.id, blockedId: post.authorId },
+            { blockerId: post.authorId, blockedId: user.id },
+          ],
+        },
+        select: { id: true },
+      }),
+      post.author.profileVisibility === "public"
+        ? Promise.resolve(null)
+        : prisma.communityFollow.findUnique({
+            where: {
+              followerId_followingId: {
+                followerId: user.id,
+                followingId: post.authorId,
+              },
+            },
+            select: { id: true },
+          }),
+    ]);
+
+    if (
+      blocked ||
+      (
+        (post.author.profileVisibility === "public" && post.visibility !== "public") ||
+        (post.author.profileVisibility !== "public" && !follow)
+      )
+    ) {
+      return jsonError("Post not found.", 404);
+    }
     let body: unknown;
 
     try {

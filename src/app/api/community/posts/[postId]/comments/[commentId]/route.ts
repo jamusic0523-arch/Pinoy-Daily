@@ -39,11 +39,53 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const post = await prisma.communityPost.findUnique({
       where: { id: postId },
-      select: { status: true, visibility: true },
+      select: {
+        status: true,
+        visibility: true,
+        authorId: true,
+        author: {
+          select: { profileVisibility: true },
+        },
+      },
     });
 
-    if (!post || post.status !== "published" || post.visibility !== "public") {
+    if (!post || post.status !== "published") {
       return jsonError("Post not found.", 404);
+    }
+
+    if (post.authorId !== user.id) {
+      const [blocked, follow] = await Promise.all([
+        prisma.userBlock.findFirst({
+          where: {
+            OR: [
+              { blockerId: user.id, blockedId: post.authorId },
+              { blockerId: post.authorId, blockedId: user.id },
+            ],
+          },
+          select: { id: true },
+        }),
+        post.author.profileVisibility === "public"
+          ? Promise.resolve(null)
+          : prisma.communityFollow.findUnique({
+              where: {
+                followerId_followingId: {
+                  followerId: user.id,
+                  followingId: post.authorId,
+                },
+              },
+              select: { id: true },
+            }),
+      ]);
+
+      if (
+        blocked ||
+        (
+          (post.author.profileVisibility === "public" && post.visibility !== "public") ||
+          (post.author.profileVisibility !== "public" && !follow)
+        )
+      ) {
+        return jsonError("Post not found.", 404);
+      }
     }
 
     let body: unknown;

@@ -53,26 +53,44 @@ async function canAccessPost(postId: string, userId: string) {
       authorId: true,
       status: true,
       visibility: true,
+      author: {
+        select: { profileVisibility: true },
+      },
     },
   });
 
-  if (!post || post.status !== "published" || post.visibility !== "public") {
-    return false;
-  }
+  if (!post || post.status !== "published") return false;
+  if (post.authorId === userId) return true;
 
-  const blocked = await prisma.userBlock.findFirst({
-    where: {
-      OR: [
-        { blockerId: userId, blockedId: post.authorId },
-        { blockerId: post.authorId, blockedId: userId },
-      ],
-    },
-    select: { id: true },
-  });
+  const [blocked, follow] = await Promise.all([
+    prisma.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: post.authorId },
+          { blockerId: post.authorId, blockedId: userId },
+        ],
+      },
+      select: { id: true },
+    }),
+    post.author.profileVisibility === "public"
+      ? Promise.resolve(null)
+      : prisma.communityFollow.findUnique({
+          where: {
+            followerId_followingId: {
+              followerId: userId,
+              followingId: post.authorId,
+            },
+          },
+          select: { id: true },
+        }),
+  ]);
 
-  return !blocked;
+  return !blocked && (
+    post.author.profileVisibility === "public"
+      ? post.visibility === "public"
+      : Boolean(follow)
+  );
 }
-
 export async function GET(request: Request, context: RouteContext) {
   try {
     const user = await getCurrentUser();
