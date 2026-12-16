@@ -717,13 +717,6 @@ export function AppShell({
           <div className="space-y-5 pb-24">
             <div className="flex flex-col gap-3 border-b border-[var(--ink)]/10 pb-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-start gap-3">
-                <button
-                  type="button"
-                  onClick={() => setNotificationsOpen(false)}
-                  className="rounded-xl border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)]/5"
-                >
-                  Back
-                </button>
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]/55">
                     Activity

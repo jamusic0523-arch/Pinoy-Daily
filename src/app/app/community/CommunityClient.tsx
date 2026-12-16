@@ -683,7 +683,7 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
 
             <div className="relative z-10 space-y-2">
         <div className="flex items-center gap-2 rounded-2xl border border-[var(--ink)]/15 bg-[var(--paper)] px-3.5 py-2.5 shadow-sm">
-          <span className="text-sm text-[var(--ink)]/55">🔍</span>
+          <span className="text-sm text-[var(--ink)]/55">🔍</span>
           <input
             type="search"
             value={searchQuery}
@@ -824,7 +824,7 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
                         {post.author.name}
                       </p>
                       <p className="text-xs text-[var(--ink)]/55">
-                        {post.author.username ? `@${post.author.username} · ` : ""}
+                        {post.author.username ? `@${post.author.username} \u00b7 ` : ""}
                         {timeAgo(post.createdAt)}
                       </p>
                     </div>
@@ -1009,7 +1009,7 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
                           {req.sender.name}
                         </p>
                         <p className="text-xs text-[var(--ink)]/55">
-                          {req.sender.username ? `@${req.sender.username} · ` : ""}
+                          {req.sender.username ? `@${req.sender.username} \u00b7 ` : ""}
                           {timeAgo(req.createdAt)}
                         </p>
                       </button>
@@ -1083,20 +1083,20 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
       )}
 
       {selectedProfileId && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-          <div className="max-h-[88dvh] w-full max-w-xl space-y-4 overflow-y-auto rounded-t-3xl bg-[var(--paper)] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] sm:rounded-3xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[var(--ink)]">Profile</h2>
+        <div className="space-y-4 pb-24">
+          <div className="space-y-4 rounded-2xl border border-[var(--ink)]/10 bg-[var(--paper)] p-5">
+            <div className="flex items-center gap-3 border-b border-[var(--ink)]/10 pb-3">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedProfileId(null);
                   setProfileData(null);
                 }}
-                className="text-xl text-[var(--ink)]/60"
+                className="rounded-xl border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)]/5"
               >
-                ✕
+                Back
               </button>
+              <h2 className="text-lg font-bold text-[var(--ink)]">Profile</h2>
             </div>
 
             {profileLoading || !profileData ? (
@@ -1107,26 +1107,44 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    {profileData.user.profilePhotoUrl || profileData.user.avatar ? (
+                    {profileData.user.profilePhotoUrl ? (
                       <img
-                        src={profileData.user.profilePhotoUrl || profileData.user.avatar || ""}
-                        alt=""
+                        src={
+                          profileData.user.profilePhotoUrl.startsWith("/api/profile/photo/") ||
+                          profileData.user.profilePhotoUrl.startsWith("http")
+                            ? profileData.user.profilePhotoUrl
+                            : "/api/profile/photo/" +
+                              encodeURIComponent(profileData.user.id) +
+                              "?v=" +
+                              encodeURIComponent(
+                                profileData.user.profilePhotoUrl.split("/").pop() ??
+                                  profileData.user.profilePhotoUrl,
+                              )
+                        }
+                        alt={profileData.user.name}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
                         className="h-14 w-14 rounded-full object-cover"
                       />
+                    ) : profileData.user.avatar ? (
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--leaf)]/15 text-xl font-bold text-[var(--leaf)]">
+                        {profileData.user.avatar}
+                      </div>
                     ) : (
                       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--leaf)]/15 text-lg font-bold text-[var(--leaf)]">
                         {profileData.user.name?.charAt(0)?.toUpperCase() || "P"}
                       </div>
                     )}
-                    <div>
-                      <p className="text-base font-bold text-[var(--ink)]">
-                        {profileData.user.name}
-                      </p>
-                      <p className="text-xs text-[var(--ink)]/60">
-                        {profileData.user.username ? `@${profileData.user.username} · ` : ""}
-                        <span className="capitalize">{profileData.user.profileVisibility}</span> profile
-                      </p>
-                    </div>
+                  </div>
+                  <div>
+                    <p className="text-base font-bold text-[var(--ink)]">
+                      {profileData.user.name}
+                    </p>
+                    <p className="text-xs text-[var(--ink)]/60">
+                      {profileData.user.username ? `@${profileData.user.username} \u00b7 ` : ""}
+                      <span className="capitalize">{profileData.user.profileVisibility}</span> profile
+                    </p>
                   </div>
 
                   {!profileData.relationship.isSelf && (
@@ -1234,12 +1252,13 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
                         </div>
                       </div>
                     ))}
-                  </div>
-                )}
-              </div>
+
+            </div>
             )}
           </div>
+            )}
         </div>
+      </div>
       )}
 
       {composerOpen && (
