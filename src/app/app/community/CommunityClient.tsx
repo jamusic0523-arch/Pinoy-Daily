@@ -723,8 +723,18 @@ export function CommunityClient({ currentUserId }: { currentUserId: string }) {
                   >
                     {person.profilePhotoUrl ? (
                       <img
-                        src={person.profilePhotoUrl}
+                        src={
+                          person.profilePhotoUrl.startsWith("/api/profile/photo/") || person.profilePhotoUrl.startsWith("http")
+                            ? person.profilePhotoUrl
+                            : "/api/profile/photo/" +
+                              encodeURIComponent(person.id) +
+                              "?v=" +
+                              encodeURIComponent(person.profilePhotoUrl.split("/").pop() ?? person.profilePhotoUrl)
+                        }
                         alt={person.name}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
                         className="h-9 w-9 shrink-0 rounded-full object-cover"
                       />
                     ) : (
