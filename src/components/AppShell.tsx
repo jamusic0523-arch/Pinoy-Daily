@@ -776,38 +776,27 @@ export function AppShell({
               </div>
               <button
                 type="button"
-                onClick={() => void markNotificationsRead({ markAll: true })}
-                className="rounded-xl border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)]/80 hover:bg-[var(--ink)]/5"
+                disabled={markingAllRead || unreadCount === 0}
+                onClick={() => void markAllNotificationsRead()}
+                className="rounded-xl border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)]/80 hover:bg-[var(--ink)]/5 disabled:opacity-50"
               >
-                Mark all read
+                {markingAllRead ? "Marking..." : "Mark all read"}
               </button>
             </div>
 
-            {notifError && (
-              <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">
-                {notifError}
-              </p>
-            )}
-
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/65">
-                  Pending Follow Requests ({followRequests.length})
-                </h3>
-              </div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/65">
+                Pending Follow Requests ({followRequests.length})
+              </h3>
 
-              {notifLoading ? (
-                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
-                  Loading follow requests...
-                </div>
-              ) : followRequests.length === 0 ? (
+              {followRequests.length === 0 ? (
                 <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
                   No pending follow requests.
                 </div>
               ) : (
                 <div className="space-y-2">
                   {followRequests.map((reqItem) => {
-                    const display = reqItem.requester.name || reqItem.requester.username || "User";
+                    const display = reqItem.sender.name || reqItem.sender.username || "User";
                     return (
                       <div
                         key={reqItem.id}
@@ -815,14 +804,14 @@ export function AppShell({
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--ink)]/15 bg-[var(--ink)]/5 text-lg">
-                            {reqItem.requester.profilePhotoUrl ? (
+                            {reqItem.sender.profilePhotoUrl ? (
                               <img
-                                src={reqItem.requester.profilePhotoUrl}
+                                src={reqItem.sender.profilePhotoUrl}
                                 alt={display}
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              reqItem.requester.avatar || "😀"
+                              reqItem.sender.avatar || "😀"
                             )}
                           </div>
                           <div className="min-w-0">
@@ -830,23 +819,24 @@ export function AppShell({
                               {display}
                             </p>
                             <p className="truncate text-xs text-[var(--ink)]/60">
-                              @{reqItem.requester.username || "user"} wants to follow you
+                              {reqItem.sender.username ? `@${reqItem.sender.username} · ` : ""}
+                              {timeAgo(reqItem.createdAt)}
                             </p>
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <button
                             type="button"
-                            disabled={notifActionId === reqItem.id}
-                            onClick={() => void handleFollowRequestDecision(reqItem.id, "accept")}
+                            disabled={busyRequestId === reqItem.id}
+                            onClick={() => void handleFollowRequestAction(reqItem.id, "accept")}
                             className="rounded-xl bg-[var(--leaf)] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
                           >
                             Accept
                           </button>
                           <button
                             type="button"
-                            disabled={notifActionId === reqItem.id}
-                            onClick={() => void handleFollowRequestDecision(reqItem.id, "decline")}
+                            disabled={busyRequestId === reqItem.id}
+                            onClick={() => void handleFollowRequestAction(reqItem.id, "decline")}
                             className="rounded-xl border border-[var(--ink)]/15 px-3.5 py-2 text-xs font-semibold text-[var(--ink)] disabled:opacity-50"
                           >
                             Decline
@@ -864,11 +854,7 @@ export function AppShell({
                 Recent Activity
               </h3>
 
-              {notifLoading ? (
-                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
-                  Loading notifications...
-                </div>
-              ) : notifications.length === 0 ? (
+              {notifications.length === 0 ? (
                 <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
                   No notifications yet.
                 </div>
@@ -880,7 +866,11 @@ export function AppShell({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => void markNotificationsRead({ notificationId: item.id })}
+                        onClick={() => {
+                          if (!item.readAt) {
+                            void markSingleNotificationRead(item.id);
+                          }
+                        }}
                         className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
                           item.readAt
                             ? "border-[var(--ink)]/10 bg-transparent opacity-80"
@@ -904,7 +894,7 @@ export function AppShell({
                               {formatNotificationText(item)}
                             </p>
                             <p className="text-xs text-[var(--ink)]/55">
-                              {new Date(item.createdAt).toLocaleString()}
+                              {timeAgo(item.createdAt)}
                             </p>
                           </div>
                         </div>
@@ -919,108 +909,6 @@ export function AppShell({
             </div>
           </section>
         )}
-                <button
-                  type="button"
-                  onClick={() => setNotificationsOpen(false)}
-                  className="text-xl text-[var(--ink)]/60"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60">
-                Pending Follow Requests ({followRequests.length})
-              </h3>
-              {followRequests.length === 0 ? (
-                <p className="rounded-xl border border-[var(--ink)]/10 px-3 py-2.5 text-xs text-[var(--ink)]/60">
-                  No pending follow requests.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {followRequests.map((req) => (
-                    <div
-                      key={req.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--ink)]/10 p-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-[var(--ink)]">
-                          {req.sender.name}
-                        </p>
-                        <p className="text-xs text-[var(--ink)]/55">
-                          {req.sender.username ? `@${req.sender.username} · ` : ""}
-                          {timeAgo(req.createdAt)}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busyRequestId === req.id}
-                          onClick={() => void handleFollowRequestAction(req.id, "accept")}
-                          className="rounded-full bg-[var(--leaf)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                        >
-                          Accept
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyRequestId === req.id}
-                          onClick={() => void handleFollowRequestAction(req.id, "decline")}
-                          className="rounded-full border border-[var(--ink)]/20 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)]/5 disabled:opacity-50"
-                        >
-                          Decline
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/60">
-                Recent Activity
-              </h3>
-              {notifications.length === 0 ? (
-                <p className="rounded-xl border border-[var(--ink)]/10 px-3 py-3 text-xs text-[var(--ink)]/60">
-                  No notifications yet.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {notifications.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        if (!item.readAt) {
-                          void markSingleNotificationRead(item.id);
-                        }
-                      }}
-                      className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition ${
-                        item.readAt
-                          ? "border-[var(--ink)]/10 bg-transparent"
-                          : "border-[var(--leaf)]/30 bg-[var(--leaf)]/5"
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm text-[var(--ink)]">
-                          {formatNotificationText(item)}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[var(--ink)]/55">
-                          {timeAgo(item.createdAt)}
-                        </p>
-                      </div>
-                      {!item.readAt && (
-                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--leaf)]" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
