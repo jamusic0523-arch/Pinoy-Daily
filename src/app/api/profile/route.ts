@@ -14,6 +14,7 @@ const schema = z.object({
     .max(20, "Username must not exceed 20 characters")
     .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
     .transform((value) => value.toLowerCase()),
+  bio: z.string().trim().max(160, "Bio must not exceed 160 characters").nullable().optional(),
   avatar: z.string().max(50).nullable().optional(),
   removeProfilePhoto: z.boolean().optional(),
 });
@@ -27,6 +28,7 @@ function getProfilePhotoUrl(userId: string, photoPath: string | null) {
   const version = photoPath.split("/").pop() ?? photoPath;
   return `/api/profile/photo/${encodeURIComponent(userId)}?v=${encodeURIComponent(version)}`;
 }
+
 export async function GET() {
   try {
     const user = await getCurrentUser();
@@ -36,6 +38,7 @@ export async function GET() {
       profile: {
         name: user.name,
         username: user.username,
+        bio: user.bio,
         avatar: user.avatar,
         profilePhotoUrl: getProfilePhotoUrl(user.id, user.profilePhotoUrl),
         profileVisibility: user.profileVisibility,
@@ -58,12 +61,14 @@ export async function PATCH(request: Request) {
       data: {
         name: body.name,
         username: body.username,
+        ...(body.bio !== undefined && { bio: body.bio || null }),
         ...(body.avatar !== undefined && { avatar: body.avatar }),
         ...(body.removeProfilePhoto && { profilePhotoUrl: null }),
       },
       select: {
         name: true,
         username: true,
+        bio: true,
         avatar: true,
         profilePhotoUrl: true,
         profileVisibility: true,

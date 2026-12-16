@@ -58,6 +58,7 @@ export async function getCurrentUser() {
       username: true,
       avatar: true,
       profilePhotoUrl: true,
+      bio: true,
       createdAt: true,
     },
   });

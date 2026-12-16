@@ -84,6 +84,7 @@ export default function ProfilePage() {
 
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
+  const [bio, setBio] = useState("");
   const [avatar, setAvatar] = useState(avatars[0]);
   const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
@@ -113,6 +114,7 @@ export default function ProfilePage() {
 
         setName(data.profile.name ?? "");
         setUsername(data.profile.username ?? "");
+        setBio(data.profile.bio ?? "");
         setAvatar(data.profile.avatar ?? avatars[0]);
         setProfilePhotoUrl(data.profile.profilePhotoUrl ?? null);
       } catch {
@@ -241,6 +243,7 @@ export default function ProfilePage() {
         body: JSON.stringify({
           name,
           username,
+          bio,
           avatar,
           removeProfilePhoto: removeProfilePhoto && !selectedPhoto,
         }),
@@ -421,6 +424,27 @@ export default function ProfilePage() {
                 className="pd-input w-full rounded-xl border border-gray-300 bg-transparent px-4 py-3 text-base"
                 placeholder="Your display name"
               />
+            </div>
+
+            <div>
+              <label
+                htmlFor="profile-bio"
+                className="mb-2 block text-sm font-medium"
+              >
+                Bio
+              </label>
+              <textarea
+                id="profile-bio"
+                value={bio}
+                onChange={(event) => setBio(event.target.value.slice(0, 160))}
+                maxLength={160}
+                rows={3}
+                className="pd-input w-full resize-none rounded-xl border border-gray-300 bg-transparent px-4 py-3 text-base"
+                placeholder="Tell people a little about yourself..."
+              />
+              <p className="mt-1 text-right text-xs text-gray-500">
+                {bio.length}/160
+              </p>
             </div>
 
             <div>
