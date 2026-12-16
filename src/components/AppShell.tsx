@@ -714,8 +714,8 @@ export function AppShell({
       <main className="pd-main">
         {notificationsOpen ? (
           <div className="space-y-5 pb-24">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--ink)]/10 pb-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-col gap-3 border-b border-[var(--ink)]/10 pb-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
                 <button
                   type="button"
                   onClick={() => setNotificationsOpen(false)}
@@ -727,7 +727,7 @@ export function AppShell({
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]/55">
                     Activity
                   </p>
-                  <h2 className="text-xl font-bold text-[var(--ink)]">
+                  <h2 className="text-lg leading-tight font-bold text-[var(--ink)] sm:text-xl">
                     Notifications &amp; Follow Requests
                   </h2>
                 </div>
