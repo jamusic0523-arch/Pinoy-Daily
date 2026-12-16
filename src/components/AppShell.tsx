@@ -755,21 +755,170 @@ export function AppShell({
       </nav>
 
       {notificationsOpen && (
-        <div className="fixed inset-0 z-[90] flex h-[100dvh] w-screen flex-col bg-[var(--paper)]">
-          <div className="flex h-full w-full flex-col space-y-4 overflow-y-auto bg-[var(--paper)] p-5 pb-[calc(28px+env(safe-area-inset-bottom))]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[var(--ink)]">Notifications & Follow Requests</h2>
-              <div className="flex items-center gap-3">
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    disabled={markingAllRead}
-                    onClick={() => void markAllNotificationsRead()}
-                    className="text-xs font-semibold text-[var(--leaf)] hover:underline disabled:opacity-50"
-                  >
-                    {markingAllRead ? "Marking..." : "Mark all read"}
-                  </button>
-                )}
+          <section className="card space-y-5 p-5 pb-24">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--ink)]/10 pb-3">
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="rounded-xl border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--ink)]/5"
+                >
+                  Back
+                </button>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]/55">
+                    Activity
+                  </p>
+                  <h2 className="text-xl font-bold text-[var(--ink)]">
+                    Notifications &amp; Follow Requests
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void markNotificationsRead({ markAll: true })}
+                className="rounded-xl border border-[var(--ink)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--ink)]/80 hover:bg-[var(--ink)]/5"
+              >
+                Mark all read
+              </button>
+            </div>
+
+            {notifError && (
+              <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500">
+                {notifError}
+              </p>
+            )}
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/65">
+                  Pending Follow Requests ({followRequests.length})
+                </h3>
+              </div>
+
+              {notifLoading ? (
+                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
+                  Loading follow requests...
+                </div>
+              ) : followRequests.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
+                  No pending follow requests.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {followRequests.map((reqItem) => {
+                    const display = reqItem.requester.name || reqItem.requester.username || "User";
+                    return (
+                      <div
+                        key={reqItem.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--ink)]/10 p-3.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--ink)]/15 bg-[var(--ink)]/5 text-lg">
+                            {reqItem.requester.profilePhotoUrl ? (
+                              <img
+                                src={reqItem.requester.profilePhotoUrl}
+                                alt={display}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              reqItem.requester.avatar || "😀"
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[var(--ink)]">
+                              {display}
+                            </p>
+                            <p className="truncate text-xs text-[var(--ink)]/60">
+                              @{reqItem.requester.username || "user"} wants to follow you
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={notifActionId === reqItem.id}
+                            onClick={() => void handleFollowRequestDecision(reqItem.id, "accept")}
+                            className="rounded-xl bg-[var(--leaf)] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            disabled={notifActionId === reqItem.id}
+                            onClick={() => void handleFollowRequestDecision(reqItem.id, "decline")}
+                            className="rounded-xl border border-[var(--ink)]/15 px-3.5 py-2 text-xs font-semibold text-[var(--ink)] disabled:opacity-50"
+                          >
+                            Decline
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]/65">
+                Recent Activity
+              </h3>
+
+              {notifLoading ? (
+                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
+                  Loading notifications...
+                </div>
+              ) : notifications.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--ink)]/10 p-4 text-xs text-[var(--ink)]/60">
+                  No notifications yet.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {notifications.map((item) => {
+                    const actorName = item.actor.name || item.actor.username || "Someone";
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => void markNotificationsRead({ notificationId: item.id })}
+                        className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
+                          item.readAt
+                            ? "border-[var(--ink)]/10 bg-transparent opacity-80"
+                            : "border-[var(--leaf)]/35 bg-[var(--leaf)]/10"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--ink)]/15 bg-[var(--ink)]/5 text-lg">
+                            {item.actor.profilePhotoUrl ? (
+                              <img
+                                src={item.actor.profilePhotoUrl}
+                                alt={actorName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              item.actor.avatar || "😀"
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-[var(--ink)]">
+                              {formatNotificationText(item)}
+                            </p>
+                            <p className="text-xs text-[var(--ink)]/55">
+                              {new Date(item.createdAt).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                        {!item.readAt && (
+                          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--leaf)]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
                 <button
                   type="button"
                   onClick={() => setNotificationsOpen(false)}
