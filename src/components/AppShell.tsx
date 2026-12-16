@@ -755,8 +755,8 @@ export function AppShell({
       </nav>
 
       {notificationsOpen && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-          <div className="max-h-[88dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl bg-[var(--paper)] p-5 pb-[calc(24px+env(safe-area-inset-bottom))] sm:rounded-3xl">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4">
+          <div className="max-h-[82dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl border border-[var(--ink)]/15 bg-[var(--paper)] p-5 shadow-2xl">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-[var(--ink)]">Notifications & Follow Requests</h2>
               <div className="flex items-center gap-3">
